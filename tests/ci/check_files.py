@@ -7,7 +7,7 @@ import re
 import shutil
 import tempfile
 
-from check_core import CORE, ROOT, PROBE, compile_program, loaded_units, run
+from check_core import CORE, ROOT, PROBE, compile_program, loaded_units, run, run_test
 
 NAMES = {"ini": "INI", "json": "JSON", "toml": "TOML", "yaml": "YAML", "dotenv": "DotEnv"}
 PINS = {
@@ -45,10 +45,7 @@ def run_program(output, name, checked):
             shutil.copy(ROOT / "examples/Weather" / ("weather." + suffix), output)
         env.update(APP_WEATHER__CITY="Tokyo", APP_SERVER__PORT="9000")
         args = ["--set", "server.port=9100", "--set=weather.city=Lima"]
-    report = run([exe, *args], cwd=output, env=env)
-    print(report, end="")
-    if checked and not re.search(r"^0 unfreed memory blocks\b", report, re.M):
-        raise SystemExit("Missing clean heap report")
+    report = run_test(exe, args, env, checked)
     if name == "Weather":
         expected = [
             "weather.city=Wellington (default)",

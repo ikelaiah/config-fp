@@ -5,7 +5,8 @@ program FileSmoke;
 uses SysUtils, Config.Types, Config.Files, FileCases;
 
 const
-  Path = 'café.txt';
+  { Use the same string overload for file creation, reads and deletion. }
+  Path: string = 'café.txt';
 var
   Data: RawByteString;
 

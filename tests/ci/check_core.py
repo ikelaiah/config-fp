@@ -52,6 +52,23 @@ def audit(log, rtl, output, expected):
     print("RTL:", ", ".join(sorted(p.stem for p in units if p.parent == rtl)))
 
 
+def run_test(exe, args, env, checked):
+    # Linux FPC 3.2.2 can leave redirected stderr buffered at shutdown.
+    # heaptrc closes its own log explicitly. Never reuse an earlier report.
+    log = exe.parent / "heap.log"
+    if checked:
+        log.unlink(missing_ok=True)
+        env = dict(os.environ if env is None else env, HEAPTRC="log=heap.log")
+    report = run([exe, *args], env=env, cwd=exe.parent)
+    print(report, end="")
+    if checked:
+        heap = log.read_text(errors="replace")
+        print(heap, end="")
+        if not re.search(r"^0 unfreed memory blocks\b", heap, re.M):
+            raise SystemExit("Missing clean heap report")
+    return report
+
+
 def run_consumer(exe, mode):
     # Only the child sees these settings. Preserve unrelated system variables.
     clean = {k: v for k, v in os.environ.items()
@@ -75,10 +92,7 @@ def run_consumer(exe, mode):
         cases = [(None, [], None)]
 
     for env, args, expected in cases:
-        report = run([exe, *args], env=env)
-        print(report, end="")
-        if mode == "checked" and not re.search(r"^0 unfreed memory blocks\b", report, re.M):
-            raise SystemExit("Missing clean heap report")
+        report = run_test(exe, args, env, mode == "checked")
         if expected is None:
             if not re.search(r"^PASS: [1-9]\d* checks$", report, re.M):
                 raise SystemExit("Missing check count")
