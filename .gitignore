@@ -1,0 +1,11 @@
+/build/
+*.ppu
+*.o
+*.or
+*.exe
+*.lps
+*.bak
+__pycache__/
+/packages/lazarus/lib/
+/packages/lazarus/config_fp*.pas
+/.deps/
