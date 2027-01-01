@@ -8,11 +8,18 @@ permissions:
 jobs:
   distributions:
     runs-on: ubuntu-24.04
+    outputs:
+      parsers: ${{ steps.pins.outputs.parsers }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Check parser update logic and export pins
+        id: pins
+        run: |
+          python -B tests/ci/test_update_parsers.py
+          echo "parsers=$(jq -c . tests/ci/parsers.json)" >> "$GITHUB_OUTPUT"
       - name: Build both ZIPs from pinned parser sources
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
@@ -45,7 +52,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ikelaiah/toml-fp
-          ref: 895dede8f39a520cbbb342e40adf436459a79d63
+          ref: ${{ fromJSON(needs.distributions.outputs.parsers).toml.commit }}
           path: .deps/toml-fp
           persist-credentials: false
 
@@ -54,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ikelaiah/yaml-fp
-          ref: 3544fb46a68e7ee6afe27939eb001528e7bad161
+          ref: ${{ fromJSON(needs.distributions.outputs.parsers).yaml.commit }}
           path: .deps/yaml-fp
           persist-credentials: false
 
@@ -63,7 +70,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ikelaiah/dotenv-fp
-          ref: 8a88f7d59acb45d48eee835c97a590f97c711fcd
+          ref: ${{ fromJSON(needs.distributions.outputs.parsers).dotenv.commit }}
           path: .deps/dotenv-fp
           persist-credentials: false
 
