@@ -2,11 +2,27 @@
 
 # config-fp
 
+**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip)** · [Download config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-core.zip)
+
+Choose **Full** for all supported formats. It includes toml-fp, yaml-fp and dotenv-fp under `vendor/`. Choose **Core** for defaults, overrides, environment variables and command-line arguments using only the RTL. Neither ZIP requires Git or Python. GitHub’s automatic source archives omit the bundled parsers.
+
 [Online documentation](https://ikelaiah.github.io/config-fp/) · [API reference](docs/API.md) · [Supported inputs](docs/Adapters.md)
 
 Layer application settings in Free Pascal and ask where a value came from. The core uses four units and the Free Pascal runtime library (RTL). Applications choose each input explicitly. There is no global configuration or automatic file search.
 
-## Start with the core
+## Start with either v1.1.0 ZIP
+
+Extract the ZIP into its own directory. From that directory, run the following command with FPC 3.2.2.
+
+```sh
+fpc @config-fp.cfg examples/Basic/Basic.lpr
+```
+
+In PowerShell, quote the response file as `'@config-fp.cfg'`. Run `examples/Basic/Basic` on Linux or `.\examples\Basic\Basic.exe` on Windows. Expect `Listening on localhost:9000`.
+
+With Full, try `fpc @config-fp.cfg examples/Weather/Weather.lpr` and run the executable from `examples/Weather`. In Lazarus, open `packages/lazarus/config_fp_full.lpk` and add it to your project dependencies. See [setup and requirements](docs/Adapters.md) for other layouts and FCL requirements.
+
+## Build from a Git checkout
 
 Add `src` to the unit path. [Basic](https://github.com/ikelaiah/config-fp/blob/main/examples/Basic/Basic.lpr) runs with just that directory. From the project root, create an empty `build` directory and compile the example.
 
@@ -62,7 +78,7 @@ A bad override fails even when a fallback is available. This catches mistakes su
 | `Config.YAML` | yaml-fp 1.1.5 |
 | `Config.DotEnv` | dotenv-fp 1.3.0 |
 
-See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, tested releases, independent Lazarus runtime packages and the [offline Weather example](https://github.com/ikelaiah/config-fp/blob/main/examples/Weather/Weather.lpr). The third-party parsers stay in separate directories.
+See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, tested releases, independent Lazarus runtime packages and the [offline Weather example](https://github.com/ikelaiah/config-fp/blob/main/examples/Weather/Weather.lpr). The core ZIP omits all file adapters.
 
 ## Reference and verification
 
@@ -71,6 +87,8 @@ See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, teste
 - [Benchmarks and verification](https://github.com/ikelaiah/config-fp/blob/main/tests/benchmarks/README.md)
 - [Changes and release status](https://github.com/ikelaiah/config-fp/blob/main/CHANGELOG.md)
 
-The [release checks](https://github.com/ikelaiah/config-fp/actions/workflows/ci.yml) target FPC 3.2.2 on Windows and Linux x86-64. Package tests use Lazarus 4.8 on Windows and 3.0 on Ubuntu 24.04. With Python 3, FPC and the FCL installed, run `python -B tests/ci/check_core.py` to audit both RTL suites. The audit deliberately checks that a normal build can load fpjson and a restricted build cannot. Python is used for testing only.
+The [release checks](https://github.com/ikelaiah/config-fp/actions/workflows/ci.yml) target FPC 3.2.2 on Windows and Linux x86-64. Package tests use Lazarus 4.8 on Windows and 3.0 on Ubuntu 24.04. From a Git checkout with Python 3, FPC and the FCL installed, run `python -B tests/ci/check_core.py` to audit both RTL suites. The audit deliberately checks that a normal build can load fpjson and a restricted build cannot. Python is used for testing and packaging only.
+
+To reproduce the release from a checkout, run `python -B tests/ci/build_dist.py` and `python -B tests/ci/check_dist.py` with Git, FPC, FCL and lazbuild available. The builder fetches pinned sources into a temporary directory or accepts `--deps DIRECTORY` for existing clean checkouts. Outputs go to `build/dist`. A pushed stable version tag matching the first changelog entry publishes the tested ZIPs and `SHA256SUMS` after the full matrix passes.
 
 [MIT license](https://github.com/ikelaiah/config-fp/blob/main/LICENSE) · Copyright 2027 ikelaiah

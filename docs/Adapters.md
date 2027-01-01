@@ -1,6 +1,12 @@
 # Optional inputs
 
-Start with `-Fusrc`. Import `Config` plus the units you select. Call `Settings.AddSource(...)` once per layer. The following paths are relative to the config-fp root, with parser repositories checked out alongside it. In your project, adjust each path to the actual checkout. No parser source belongs in config-fp.
+The [Full ZIP](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip) includes every adapter and the three MIT-licensed parsers. Use `fpc @config-fp.cfg` from the extracted directory followed by your program path. In PowerShell quote `'@config-fp.cfg'`. The response file contains relative search paths, so adjust them if you compile from another directory. Only imported units and their dependencies compile. Install the FPC packages required by your selected inputs.
+
+The Core ZIP supports environment variables and command-line arguments. For file inputs use Full. Import `Config` plus the units you select and call `Settings.AddSource(...)` once per layer.
+
+## Manual unit paths
+
+For a manual build start with `-Fusrc` and add the paths below. In a Git checkout with sibling parser repositories, replace `vendor/` with `../`.
 
 | Factory | Extra paths after `-Fu` | Additional FPC packages observed on Win64 |
 |---|---|---|
@@ -8,9 +14,9 @@ Start with `-Fusrc`. Import `Config` plus the units you select. Call `Settings.A
 | `Environment('APP_')` | `sources/rtl`, `sources/shared` | None |
 | `INIFile('app.ini')` | `sources/shared`, `adapters/ini` | fcl-base |
 | `JSONFile('app.json')` | `sources/shared`, `adapters/json` | fcl-base, fcl-json, rtl-objpas |
-| `TOMLFile('app.toml')` | `sources/shared`, `adapters/toml`, `../toml-fp/src` | rtl-generics, rtl-objpas |
-| `YAMLFile('app.yaml')` | `sources/shared`, `adapters/yaml`, `../yaml-fp/src` | None |
-| `DotEnvFile('app.env', cfOptional, 'APP_')` | `sources/shared`, `adapters/dotenv`, `../dotenv-fp/src` | rtl-objpas |
+| `TOMLFile('app.toml')` | `sources/shared`, `adapters/toml`, `vendor/toml-fp/src` | rtl-generics, rtl-objpas |
+| `YAMLFile('app.yaml')` | `sources/shared`, `adapters/yaml`, `vendor/yaml-fp/src` | None |
+| `DotEnvFile('app.env', cfOptional, 'APP_')` | `sources/shared`, `adapters/dotenv`, `vendor/dotenv-fp/src` | rtl-objpas |
 
 File policies are `cfRequired` by default or `cfOptional` as the second argument. Optional suppresses only confirmed absence. Directories, denied access, malformed content and invalid UTF-8 fail. Use regular files. The shared helper opens read-only and consumes at most the byte limit plus one detection byte. A leading UTF-8 BOM counts toward the limit and is stripped before buffer parsing. Use LF or CRLF.
 
@@ -30,11 +36,18 @@ Both inputs split at the first assignment equals sign and preserve spaces, subse
 - **YAML** uses [yaml-fp 1.1.5](https://github.com/ikelaiah/yaml-fp/tree/v1.1.5), Core schema, one mapping document, unique string keys and no implicit merge handling. Use quoted `"<<"` for a literal key. Plain merge directives, complex or non-string keys and unsupported explicit tags fail. Explicit `!!str` is supported. The parser enforces input and collection depth. Conversion rejects ancestor cycles and counts each alias expansion independently against depth and node budgets. References to the same anchor in separate branches are allowed.
 - **Dotenv** uses [dotenv-fp 1.3.0](https://github.com/ikelaiah/dotenv-fp/tree/v1.3.0). The third argument is a prefix, empty by default. It uses the environment name grammar. Only loaded pairs contribute, with interpolation disabled and file values independent of the process. Exact repeated names collapse to the last upstream value. Distinct names that normalize to one key fail. Strict `LoadRequired` reopens the path. Size and UTF-8 checks are preflight only. A changed file can differ from the checked bytes and a failed reopen is an error. Use a trusted, stable path.
 
-All structured formats preserve quoted strings. Every reader builds an independent configuration document. Parser allocations can occur before the document limits take effect. The byte, depth and node limits do not bound total process memory. The listed parser versions are the tested versions. Earlier releases are unverified. Each third-party project uses MIT and is obtained separately.
+All structured formats preserve quoted strings. Every reader builds an independent configuration document. Parser allocations can occur before the document limits take effect. The byte, depth and node limits do not bound total process memory. The listed parser versions are the tested versions. Earlier releases are unverified. Full includes each parser’s license in its own directory under `vendor/`.
 
 ## Build the offline Weather example
 
-From the project root, with an empty `build` directory, fetch only TOML and dotenv if you do not already have the pinned sources.
+From the extracted Full directory, create an empty `build` directory and compile with the bundled paths.
+
+```sh
+mkdir build
+fpc @config-fp.cfg -FUbuild -FEbuild examples/Weather/Weather.lpr
+```
+
+For a Git checkout instead, start with an empty `build` directory and fetch only missing siblings.
 
 ```sh
 git clone --depth 1 --branch v1.2.0 https://github.com/ikelaiah/toml-fp.git ../toml-fp
@@ -46,7 +59,9 @@ Run from `examples/Weather` so the two sample files are visible. Use a clean she
 
 ## Lazarus runtime packages
 
-Under `packages/lazarus`, open `config_fp.lpk` and use it as a project dependency. A core application needs only this package. For additional inputs link `config_fp_shared.lpk` and the desired package below. Compile the project without installing IDE components.
+With Full, open `packages/lazarus/config_fp_full.lpk` and add it as a project dependency. This package supplies the bundled unit paths and requires FCL. Use it on its own to avoid mixing paths with separately installed parsers.
+
+For a minimal project or a checkout, use individual packages. Under `packages/lazarus`, open `config_fp.lpk` and use it as a project dependency. A core application needs only this package. For additional inputs link `config_fp_shared.lpk` and the desired package below. Compile the project without installing IDE components.
 
 | Runtime package | Depends on beyond core and shared |
 |---|---|
@@ -56,9 +71,11 @@ Under `packages/lazarus`, open `config_fp.lpk` and use it as a project dependenc
 | `config_fp_yaml` | `yaml_fp` |
 | `config_fp_dotenv` | `dotenv_fp` |
 
-The parser packages live under `packages/lazarus` in their own checkouts. Link those first. All three declare FCL. The upstream YAML Lazarus package includes YAML.JSON and uses fpjson. The plain FPC YAML adapter builds from the YAML facade without that unit. No config-fp JSON adapter is needed.
+The parser packages live under `packages/lazarus` in each parser directory (for example, `vendor/toml-fp/packages/lazarus` in Full). Link those first. All three declare FCL. The upstream YAML Lazarus package includes YAML.JSON and uses fpjson. The plain FPC YAML adapter builds from the YAML facade without that unit. No config-fp JSON adapter is needed.
 
-For all suites, add `git clone --depth 1 --branch v1.1.5 https://github.com/ikelaiah/yaml-fp.git ../yaml-fp`. Run these commands from the project root. Use `--deps DIRECTORY` to point at another parent of the three clean checkouts. The test harness verifies pinned Git revisions and works in temporary directories.
+## Test a Git checkout
+
+After fetching the Weather dependencies above, add `git clone --depth 1 --branch v1.1.5 https://github.com/ikelaiah/yaml-fp.git ../yaml-fp`. Run these commands from the project root. Use `--deps DIRECTORY` to point at another parent of the three clean checkouts. The test harness verifies pinned Git revisions and works in temporary directories.
 
 ```sh
 python -B tests/ci/check_files.py
