@@ -1,0 +1,87 @@
+name: Release checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  consumers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+        suite: [core, deployment, files, ini, json, toml, yaml, dotenv, combined]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned toml-fp
+        if: matrix.suite == 'toml' || matrix.suite == 'combined'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ikelaiah/toml-fp
+          ref: 895dede8f39a520cbbb342e40adf436459a79d63
+          path: .deps/toml-fp
+          persist-credentials: false
+
+      - name: Check out pinned yaml-fp
+        if: matrix.suite == 'yaml' || matrix.suite == 'combined'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ikelaiah/yaml-fp
+          ref: 3544fb46a68e7ee6afe27939eb001528e7bad161
+          path: .deps/yaml-fp
+          persist-credentials: false
+
+      - name: Check out pinned dotenv-fp
+        if: matrix.suite == 'dotenv' || matrix.suite == 'combined'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ikelaiah/dotenv-fp
+          ref: 8a88f7d59acb45d48eee835c97a590f97c711fcd
+          path: .deps/dotenv-fp
+          persist-credentials: false
+
+      - name: Install FPC 3.2.2 and the FCL negative control on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl-3.2.2 lcl-utils lazarus-src lcl-units
+
+      - name: Install the native x86-64 FPC 3.2.2 toolchain on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'lazarus-fpc-win64.exe'
+          $uri = 'https://download.lazarus-ide.org/Lazarus%20Windows%2064%20bits/Lazarus%204.8/lazarus-4.8-fpc-3.2.2-win64.exe'
+          Invoke-WebRequest -Uri $uri -OutFile $installer
+          $expected = 'ED25EE171D55E23CF14E0633159FDD2325EFBA56E186F8AB817AD3BF97D267D7'
+          if ((Get-FileHash -Algorithm SHA256 $installer).Hash -ne $expected) {
+            throw 'Unexpected installer hash'
+          }
+          $result = Start-Process -FilePath $installer -Wait -PassThru -WindowStyle Hidden -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/DIR=C:\lazarus'
+          )
+          if ($result.ExitCode -ne 0) { throw "Install failed with $($result.ExitCode)" }
+          'C:\lazarus' | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          'C:\lazarus\fpc\3.2.2\bin\x86_64-win64' | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Run checked and release consumers with RTL only
+        if: matrix.suite == 'core' || matrix.suite == 'deployment'
+        run: python -B tests/ci/check_core.py --suite ${{ matrix.suite }}
+
+      - name: Run isolated file and integration consumers
+        if: matrix.suite != 'core' && matrix.suite != 'deployment'
+        run: python -B tests/ci/check_files.py --deps .deps --suite ${{ matrix.suite }}
+
+      - name: Build a fresh Lazarus package consumer
+        if: matrix.suite != 'combined'
+        run: python -B tests/ci/check_packages.py --deps .deps --suite ${{ matrix.suite == 'deployment' && 'sources' || matrix.suite == 'files' && 'shared' || matrix.suite }}
+
+      - name: Measure the release build
+        if: matrix.suite == 'core'
+        run: python -B tests/benchmarks/run.py
