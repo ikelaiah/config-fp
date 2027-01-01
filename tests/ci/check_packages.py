@@ -34,6 +34,14 @@ def project(folder, group):
     if group in ("core", "sources"):
         example = "Basic" if group == "core" else "Deployment"
         source = (ROOT / "examples" / example / (example + ".lpr")).read_text()
+    elif group == "full":
+        source = """program Consumer;
+uses Config, Config.Environment, Config.CommandLine, Config.INI, Config.JSON,
+     Config.TOML, Config.YAML, Config.DotEnv;
+begin
+  WriteLn('All inputs available');
+end.
+"""
     elif group == "shared":
         source = """program Consumer;
 uses Config.EnvKeys, Config.Files;

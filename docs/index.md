@@ -2,9 +2,17 @@
 
 Use config-fp to read typed settings from defaults, files, environment variables and command-line arguments. When a value surprises you, ask which source supplied it.
 
+## Choose a v1.1.0 download
+
+**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip)** · [Download config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-core.zip)
+
+Choose **Full** for all supported formats. It includes toml-fp, yaml-fp and dotenv-fp under `vendor/`. Choose **Core** for defaults, overrides, environment variables and command-line arguments using only the RTL. Neither ZIP requires Git or Python. GitHub’s automatic source archives omit the bundled parsers.
+
+Extract one ZIP into an empty folder. Run `fpc @config-fp.cfg examples/Basic/Basic.lpr` from that folder. In PowerShell use `fpc '@config-fp.cfg' examples/Basic/Basic.lpr`. Run `examples/Basic/Basic` on Linux or `.\examples\Basic\Basic.exe` on Windows. The example overrides the default and prints `Listening on localhost:9000`.
+
 ## Read a default port
 
-Download the [v1.0.0 source code](https://github.com/ikelaiah/config-fp/releases/tag/v1.0.0) and unpack it. Save this program as `FirstConfig.lpr` beside the `src` directory. The core needs only the Free Pascal runtime library.
+Save this program as `FirstConfig.lpr` beside the `src` directory. The core needs only the Free Pascal runtime library.
 
 ```pascal
 program FirstConfig;
@@ -28,14 +36,14 @@ Compile with `fpc -Fusrc FirstConfig.lpr`. Run `.\FirstConfig.exe` on Windows or
 
 ## Find out which source won
 
-The included [Deployment example](https://github.com/ikelaiah/config-fp/blob/v1.0.0/examples/Deployment/Deployment.lpr) adds two inputs after the default. It reads the port with the same getter and calls `Settings.SourceOf('server.port')` to explain the result.
+The included [Deployment example](https://github.com/ikelaiah/config-fp/blob/main/examples/Deployment/Deployment.lpr) adds two inputs after the default. It reads the port with the same getter and calls `Settings.SourceOf('server.port')` to explain the result.
 
 ```pascal
 Settings.AddSource(Environment('APP_'));
 Settings.AddSource(CommandLine);
 ```
 
-Build the example from the project root.
+Build the example from the extracted directory.
 
 ```sh
 fpc -Fusrc -Fusources/shared -Fusources/rtl examples/Deployment/Deployment.lpr
