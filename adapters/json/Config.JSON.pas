@@ -219,7 +219,10 @@ begin
     try
       if Pos(#0, Data) <> 0 then raise EConfigSourceError.CreateFailure(cfSyntax);
       NormalizeUnicodeEscapes(Data);
-      Parser := TStrictParser.Create(Data, [joStrict, joUTF8]);
+      { Config.Files already validated UTF-8. After normalization use the
+        scanner's raw tokens. In FPC 3.2.2 joUTF8 decodes values a second
+        time through the platform Unicode manager, which can lose data. }
+      Parser := TStrictParser.Create(Data, [joStrict]);
       try
         Parser.MaxDepth := Limits.MaxDepth;
         Root := Parser.Parse;
