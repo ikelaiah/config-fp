@@ -1,12 +1,47 @@
 program JSONSmoke;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode objfpc}{$H+}{$J-}{$codepage utf8}
 
 uses Config, Config.JSON, FileCases, AdapterCases;
 
 const
   Valid = '{"server":{"port":8000,"quoted":"8000"},"a.b":[[true,null],{},[]],'+
     '"lo":-9223372036854775808,"hi":9223372036854775807,"x":1.25e2,"\u00e9":"ok"}';
+
+procedure TestUnicode;
+const
+  Literal: UTF8String = 'x测';
+  Face: UTF8String = '😀';
+  JsonText: UTF8String = '{"\u00e9":"ok","x测":"\u6d4b","\uD83D\uDE00":"\\u00e9"}';
+var
+  C: TConfig;
+  Value: string;
+  {$ifdef windows}Saved: TSystemCodePage;{$endif}
+begin
+  {$ifdef windows}
+  Saved := DefaultSystemCodePage;
+  SetMultiByteConversionCodePage(1252);
+  {$endif}
+  try
+    SaveBytes(Input, JsonText);
+    C := TConfig.Create;
+    try
+      C.AddSource(JSONFile(Input));
+      Check(C.GetString(UTF8Encode(WideChar($E9))) = 'ok', 'escaped key');
+      Value := C.GetString(Literal);
+      Check((Length(Value) = 3) and (CompareByte(Value[1], Literal[2], 3) = 0), 'literal key and escaped value');
+      Check((C.Keys[2] = Face) and (C.GetString(C.Keys[2]) = '\u00e9'),
+        'surrogate pair and literal backslash');
+    finally
+      C.Free;
+    end;
+  finally
+    {$ifdef windows}
+    SetMultiByteConversionCodePage(Saved);
+    {$endif}
+  end;
+end;
+
 var
   C: TConfig;
   N: Int64;
@@ -37,5 +72,11 @@ begin
   Reject('{"a":1e9999}');
   Reject('{"a":1,}');
   RejectLimited('{"a":[[1]]}', 1, 20);
-  Finish(26);
+  TestUnicode;
+  Reject('{"x":"\uD800"}', EConfigSourceError);
+  Reject('{"x":"\uDC00"}', EConfigSourceError);
+  Reject('{"x":"\uD800\u0061"}', EConfigSourceError);
+  Reject('{"x":"\u12GG"}', EConfigSourceError);
+  Reject(UTF8String('{"é":1,"\u00e9":2}'));
+  Finish(34);
 end.

@@ -84,6 +84,84 @@ begin
   Dec(Level);
 end;
 
+function ReadHexUnit(const Data: RawByteString; Start: SizeInt): Word;
+var
+  I: SizeInt;
+  Digit: Integer;
+begin
+  if Start + 3 > Length(Data) then raise EConfigSourceError.CreateFailure(cfSyntax);
+  Result := 0;
+  for I := Start to Start + 3 do
+  begin
+    case Data[I] of
+      '0'..'9': Digit := Ord(Data[I]) - Ord('0');
+      'A'..'F': Digit := Ord(Data[I]) - Ord('A') + 10;
+      'a'..'f': Digit := Ord(Data[I]) - Ord('a') + 10;
+      else raise EConfigSourceError.CreateFailure(cfSyntax);
+    end;
+    Result := (Result shl 4) or Digit;
+  end;
+end;
+
+procedure NormalizeUnicodeEscapes(var Data: RawByteString);
+var
+  I, Used: SizeInt;
+  First, Second: Word;
+  Encoded: UTF8String;
+begin
+  { FPC 3.2.2's scanner appends escaped characters through the system
+    code page. Replace only non-ASCII escapes with their shorter UTF-8
+    bytes. Let the strict parser handle quotes, controls and backslashes. }
+  if Pos('\u', Data) = 0 then Exit;
+  I := 1;
+  Used := 0;
+  while I <= Length(Data) do
+  begin
+    if (Data[I] = '\') and (I < Length(Data)) then
+    begin
+      if Data[I + 1] = 'u' then
+      begin
+        First := ReadHexUnit(Data, I + 2);
+        if First >= $80 then
+        begin
+          Inc(I, 6);
+          if (First >= $D800) and (First <= $DBFF) then
+          begin
+            if Copy(Data, I, 2) <> '\u' then raise EConfigSourceError.CreateFailure(cfSyntax);
+            Second := ReadHexUnit(Data, I + 2);
+            if (Second < $DC00) or (Second > $DFFF) then
+              raise EConfigSourceError.CreateFailure(cfSyntax);
+            Encoded := UTF8Encode(WideChar(First) + WideChar(Second));
+            Inc(I, 6);
+          end
+          else
+          begin
+            if (First >= $DC00) and (First <= $DFFF) then
+              raise EConfigSourceError.CreateFailure(cfSyntax);
+            Encoded := UTF8Encode(WideChar(First));
+          end;
+          Move(Encoded[1], Data[Used + 1], Length(Encoded));
+          Inc(Used, Length(Encoded));
+          Continue;
+        end;
+      end;
+      Inc(Used);
+      Data[Used] := Data[I];
+      Inc(I);
+    end;
+    Inc(Used);
+    Data[Used] := Data[I];
+    Inc(I);
+  end;
+  SetLength(Data, Used);
+end;
+
+{ Keep the UTF-8 bytes when passing values through the string API. }
+function StringBytes(const Value: UTF8String): string;
+begin
+  SetString(Result, PAnsiChar(Value), Length(Value));
+end;
+
 procedure Convert(Container: TJSONData; Parent: TConfigNode);
 var
   I: Integer;
@@ -114,7 +192,8 @@ begin
         end
         else if IsArray then Parent.AppendInteger(Item.AsInt64) else Parent.AddInteger(Key, Item.AsInt64);
       jtString:
-        if IsArray then Parent.AppendString(Item.AsString) else Parent.AddString(Key, Item.AsString);
+        if IsArray then Parent.AppendString(StringBytes(Item.AsString))
+        else Parent.AddString(Key, StringBytes(Item.AsString));
       jtBoolean:
         if IsArray then Parent.AppendBoolean(Item.AsBoolean) else Parent.AddBoolean(Key, Item.AsBoolean);
       jtNull:
@@ -139,6 +218,7 @@ begin
   try
     try
       if Pos(#0, Data) <> 0 then raise EConfigSourceError.CreateFailure(cfSyntax);
+      NormalizeUnicodeEscapes(Data);
       Parser := TStrictParser.Create(Data, [joStrict, joUTF8]);
       try
         Parser.MaxDepth := Limits.MaxDepth;
