@@ -1,6 +1,6 @@
 # Implementing a source
 
-The [independent source](../tests/external-source/CustomSource.pas) imports only `Config.Types` and `Config.Document`. Its [consumer](../tests/external-source/CustomSourceTest.lpr) uses `Config` and the new unit. This is the extension contract exercised by the core CI job.
+The [independent source](https://github.com/ikelaiah/config-fp/blob/main/tests/external-source/CustomSource.pas) imports only `Config.Types` and `Config.Document`. Its [consumer](https://github.com/ikelaiah/config-fp/blob/main/tests/external-source/CustomSourceTest.lpr) uses `Config` and the new unit. This is the extension contract exercised by the core CI job.
 
 Implement `IConfigSource` on a `TInterfacedObject`. Return a safe display label from `GetName`. In `Load`, initialize `Document` to nil, use the incoming limits and construct a private `TConfigDocument`. Its root is already an object. For a successful load the ownership transfer looks like this excerpt from the test source.
 

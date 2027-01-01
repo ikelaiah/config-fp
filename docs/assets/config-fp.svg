@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 390" width="1400" height="390" role="img" aria-labelledby="title desc">
+  <title id="title">config-fp</title>
+  <desc id="desc">Layered configuration for Free Pascal. Three translucent plates carry the port setting from 8080 through 9000 to 9100.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".5"><stop stop-color="#09182b"/><stop offset="1" stop-color="#102846"/></linearGradient>
+    <linearGradient id="plate" x2=".8" y2="1"><stop stop-color="#09505c"/><stop offset="1" stop-color="#147e79"/></linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#9fbfff" opacity=".19"/></pattern>
+    <path id="tile" d="M-210 -6 -22 -74 Q0 -82 22 -74 L210 -6 Q226 0 210 6 L22 74 Q0 82 -22 74 L-210 6 Q-226 0 -210 -6Z"/>
+  </defs>
+  <rect width="1400" height="390" rx="25" fill="url(#bg)"/>
+  <rect x="688" y="12" width="700" height="366" fill="url(#dots)"/>
+  <g font-family="Consolas, monospace" font-weight="bold">
+    <text x="76" y="91" font-size="23" letter-spacing="5" fill="#6bf0cf">FREE PASCAL</text>
+    <text x="68" y="222" font-size="128" letter-spacing="-6" fill="#f4f8ff">config<tspan fill="#6bf0cf">-fp</tspan></text>
+    <text x="76" y="303" font-size="35" font-family="Segoe UI, sans-serif" font-weight="400" fill="#c6dbf4">Layered settings with an RTL-only core</text>
+    <g transform="translate(1040 196)" text-anchor="middle" stroke-width="3">
+      <path d="M-218 -100V98 M218 -100V98" stroke="#a8c6ff" opacity=".7" stroke-dasharray="5 7"/>
+      <use href="#tile" y="90" fill="#242859" stroke="#ac9aff"/>
+      <use href="#tile" y="0" fill="#153969" stroke="#66afff"/>
+      <use href="#tile" y="-90" fill="url(#plate)" stroke="#71ffdb"/>
+      <g font-size="27" fill="#fff">
+        <text y="-81">CLI · 9100</text>
+        <text y="33">ENV · 9000</text>
+        <text y="123">DEFAULT · 8080</text>
+      </g>
+    </g>
+  </g>
+</svg>

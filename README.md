@@ -1,10 +1,14 @@
+![config-fp — Layered settings with an RTL-only core](docs/assets/config-fp.svg)
+
 # config-fp
+
+[Online documentation](https://ikelaiah.github.io/config-fp/) · [API reference](docs/API.md) · [Supported inputs](docs/Adapters.md)
 
 Layer application settings in Free Pascal and ask where a value came from. The core uses four units and the Free Pascal runtime library (RTL). Applications choose each input explicitly. There is no global configuration or automatic file search.
 
 ## Start with the core
 
-Add `src` to the unit path. [Basic](examples/Basic/Basic.lpr) runs with just that directory. From the project root, create an empty `build` directory and compile the example.
+Add `src` to the unit path. [Basic](https://github.com/ikelaiah/config-fp/blob/main/examples/Basic/Basic.lpr) runs with just that directory. From the project root, create an empty `build` directory and compile the example.
 
 ```sh
 mkdir build
@@ -15,7 +19,7 @@ Run `build/Basic` on Linux or `.\build\Basic.exe` on Windows. The first default 
 
 ## Add deployment inputs
 
-[Deployment](examples/Deployment/Deployment.lpr) uses the same getter after two optional layers. The order of the calls sets their priority.
+[Deployment](https://github.com/ikelaiah/config-fp/blob/main/examples/Deployment/Deployment.lpr) uses the same getter after two optional layers. The order of the calls sets their priority.
 
 ```pascal
 uses Config, Config.Environment, Config.CommandLine;
@@ -58,15 +62,15 @@ A bad override fails even when a fallback is available. This catches mistakes su
 | `Config.YAML` | yaml-fp 1.1.5 |
 | `Config.DotEnv` | dotenv-fp 1.3.0 |
 
-See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, tested releases, independent Lazarus runtime packages and the [offline Weather example](examples/Weather/Weather.lpr). The third-party parsers stay in separate directories.
+See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, tested releases, independent Lazarus runtime packages and the [offline Weather example](https://github.com/ikelaiah/config-fp/blob/main/examples/Weather/Weather.lpr). The third-party parsers stay in separate directories.
 
 ## Reference and verification
 
 - [API, path syntax, merge rules and diagnostics](docs/API.md)
 - [Implement a source](docs/Custom-Sources.md)
-- [Benchmarks and verification](tests/benchmarks/README.md)
-- [Changes and release status](CHANGELOG.md)
+- [Benchmarks and verification](https://github.com/ikelaiah/config-fp/blob/main/tests/benchmarks/README.md)
+- [Changes and release status](https://github.com/ikelaiah/config-fp/blob/main/CHANGELOG.md)
 
 The [release checks](https://github.com/ikelaiah/config-fp/actions/workflows/ci.yml) target FPC 3.2.2 on Windows and Linux x86-64. Package tests use Lazarus 4.8 on Windows and 3.0 on Ubuntu 24.04. With Python 3, FPC and the FCL installed, run `python -B tests/ci/check_core.py` to audit both RTL suites. The audit deliberately checks that a normal build can load fpjson and a restricted build cannot. Python is used for testing only.
 
-[MIT license](LICENSE) · Copyright 2027 ikelaiah
+[MIT license](https://github.com/ikelaiah/config-fp/blob/main/LICENSE) · Copyright 2027 ikelaiah

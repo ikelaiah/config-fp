@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "unlisted": "exclude",
+  "home": {"path": "README.md", "source": "root"},
+  "navigation": [
+    {
+      "title": "Overview",
+      "pages": [
+        {"title": "Overview", "path": "README.md", "source": "root"}
+      ]
+    },
+    {
+      "title": "Documentation",
+      "pages": [
+        {"title": "Adapters", "path": "Adapters.md"},
+        {"title": "API reference", "path": "API.md"},
+        {"title": "Custom sources", "path": "Custom-Sources.md"}
+      ]
+    }
+  ]
+}
