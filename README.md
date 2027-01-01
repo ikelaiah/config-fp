@@ -67,6 +67,6 @@ See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, teste
 - [Benchmarks and verification](tests/benchmarks/README.md)
 - [Changes and release status](CHANGELOG.md)
 
-The local verification target is FPC 3.2.2 on Windows x86-64 with optional Lazarus 4.8. Linux x86-64 verification is pending CI. With Python 3, FPC and the FCL installed, run `python -B tests/ci/check_core.py` to audit both RTL suites. The audit deliberately checks that a normal build can load fpjson and a restricted build cannot. Python is used for testing only.
+The [release checks](https://github.com/ikelaiah/config-fp/actions/workflows/ci.yml) target FPC 3.2.2 on Windows and Linux x86-64. Package tests use Lazarus 4.8 on Windows and 3.0 on Ubuntu 24.04. With Python 3, FPC and the FCL installed, run `python -B tests/ci/check_core.py` to audit both RTL suites. The audit deliberately checks that a normal build can load fpjson and a restricted build cannot. Python is used for testing only.
 
 [MIT license](LICENSE) · Copyright 2027 ikelaiah

@@ -14,15 +14,15 @@ The initial linear scan took 481.222 ms to load 10,000 settings, 140.659 ms to m
 
 ## Compatibility record
 
-Windows x86-64 checked builds use `-B -gh -gl -Cr -Co -Ci`. Release checks use `-B -O2`. Both use `-n` and explicit unit paths, with compiler traces checked for unexpected imports. The scripts log the resolved RTL path and selected package paths. The [workflow](../../.github/workflows/ci.yml) also targets Linux x86-64. Hosted runs remain pending.
+Windows x86-64 checked builds use `-B -gh -gl -Cr -Co -Ci`. Release checks use `-B -O2`. Both use `-n` and explicit unit paths, with compiler traces checked for unexpected imports. The scripts log the resolved RTL path and selected package paths. The [workflow](../../.github/workflows/ci.yml) checks the same suites on Linux x86-64 with FPC 3.2.2 and Lazarus 3.0. Each checked consumer writes a fresh heap report to a temporary file so buffered console output cannot hide the result.
 
 | Suite | Checks per mode |
 |---|---:|
 | Core, layers, independent source | 60 + 146 + 30 |
 | Environment and CLI | 61 |
 | File helper | 15 |
-| INI, JSON, TOML, YAML, dotenv | 20 + 26 + 21 + 31 + 18 |
+| INI, JSON, TOML, YAML, dotenv | 20 + 34 + 21 + 31 + 18 |
 | Combined | 22 |
-| Total | 450 |
+| Total | 458 |
 
 All checked runs on Windows reported zero unfreed blocks. Basic, Deployment and Weather also ran in both modes. The core-only build excluded the entire optional source tree. The FCL probe succeeded with the normal toolchain and failed specifically on missing fpjson in the restricted build. Eight isolated package consumers passed with Lazarus 4.8 and FPC 3.2.2. Parser versions and transitive packages are listed in [Adapters](../../docs/Adapters.md).

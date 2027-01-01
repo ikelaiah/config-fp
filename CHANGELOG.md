@@ -7,4 +7,4 @@
 - Added independent Lazarus runtime packages, an external-source example, offline deployment examples and dependency audits.
 - Added resource limits, checked builds with heap tracing and a [performance baseline](tests/benchmarks/README.md).
 
-Windows x86-64 was verified with FPC 3.2.2 and Lazarus 4.8. Linux x86-64 and hosted workflow execution remain pending. Review [parser limitations](docs/Adapters.md) before deployment, especially the dotenv preflight race and parser allocations before conversion. FPC 3.2.2 emits generic dictionary enumerator warnings while compiling the pinned TOML dependency. They remain visible in normal builds.
+The release matrix covers FPC 3.2.2 on Windows x86-64 with Lazarus 4.8 and Linux x86-64 with Lazarus 3.0. Review [parser limitations](docs/Adapters.md) before deployment, especially the dotenv preflight race and parser allocations before conversion. FPC 3.2.2 emits generic dictionary enumerator warnings while compiling the pinned TOML dependency. They remain visible in normal builds.
