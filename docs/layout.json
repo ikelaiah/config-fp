@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "unlisted": "exclude",
-  "home": {"path": "README.md", "source": "root"},
+  "home": {"path": "index.md"},
   "navigation": [
     {
-      "title": "Overview",
+      "title": "Using config-fp",
       "pages": [
-        {"title": "Overview", "path": "README.md", "source": "root"}
+        {"title": "Quick start", "path": "index.md"},
+        {"title": "Optional inputs", "path": "Adapters.md"}
       ]
     },
     {
-      "title": "Documentation",
+      "title": "Reference",
       "pages": [
-        {"title": "Adapters", "path": "Adapters.md"},
         {"title": "API reference", "path": "API.md"},
         {"title": "Custom sources", "path": "Custom-Sources.md"}
       ]

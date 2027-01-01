@@ -5,6 +5,9 @@
     "description": "Layered configuration for Free Pascal",
     "site_url": "https://ikelaiah.github.io/config-fp/", "repository_url": "https://github.com/ikelaiah/config-fp"
   },
+  "homepage": {
+    "capabilities": []
+  },
   "theme": {
     "accent": "#0f766e",
     "accent_secondary": "#0891b2"
