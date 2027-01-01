@@ -1,0 +1,6 @@
+[weather]
+endpoint = "https://weather.example.test/forecast"
+
+[server]
+host = "localhost"
+port = 8000
