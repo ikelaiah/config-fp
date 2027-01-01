@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <Name Value="config_fp_sources"/>
+    <Type Value="RunTime"/>
+    <Author Value="ikelaiah"/>
+    <License Value="MIT"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <SearchPaths>
+        <OtherUnitFiles Value="../../sources/rtl"/>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)/config_fp_sources"/>
+      </SearchPaths>
+    </CompilerOptions>
+    <Files>
+      <Item>
+        <Filename Value="../../sources/rtl/Config.Environment.pas"/>
+        <UnitName Value="Config.Environment"/>
+      </Item>
+      <Item>
+        <Filename Value="../../sources/rtl/Config.CommandLine.pas"/>
+        <UnitName Value="Config.CommandLine"/>
+      </Item>
+    </Files>
+    <RequiredPkgs>
+      <Item><PackageName Value="config_fp"/></Item>
+      <Item><PackageName Value="config_fp_shared"/></Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+  </Package>
+</CONFIG>

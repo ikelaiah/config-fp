@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <Name Value="config_fp_toml"/>
+    <Type Value="RunTime"/>
+    <Author Value="ikelaiah"/>
+    <License Value="MIT"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <SearchPaths>
+        <OtherUnitFiles Value="../../adapters/toml"/>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)/config_fp_toml"/>
+      </SearchPaths>
+    </CompilerOptions>
+    <Files>
+      <Item>
+        <Filename Value="../../adapters/toml/Config.TOML.pas"/>
+        <UnitName Value="Config.TOML"/>
+      </Item>
+    </Files>
+    <RequiredPkgs>
+      <Item><PackageName Value="config_fp"/></Item>
+      <Item><PackageName Value="config_fp_shared"/></Item>
+      <Item><PackageName Value="toml_fp"/></Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+  </Package>
+</CONFIG>

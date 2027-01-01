@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <Name Value="config_fp"/>
+    <Type Value="RunTime"/>
+    <Author Value="ikelaiah"/>
+    <License Value="MIT"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <SearchPaths>
+        <OtherUnitFiles Value="../../src"/>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)/config_fp"/>
+      </SearchPaths>
+    </CompilerOptions>
+    <Files>
+      <Item>
+        <Filename Value="../../src/Config.Types.pas"/>
+        <UnitName Value="Config.Types"/>
+      </Item>
+      <Item>
+        <Filename Value="../../src/Config.Paths.pas"/>
+        <UnitName Value="Config.Paths"/>
+      </Item>
+      <Item>
+        <Filename Value="../../src/Config.Document.pas"/>
+        <UnitName Value="Config.Document"/>
+      </Item>
+      <Item>
+        <Filename Value="../../src/Config.pas"/>
+        <UnitName Value="Config"/>
+      </Item>
+    </Files>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+  </Package>
+</CONFIG>
