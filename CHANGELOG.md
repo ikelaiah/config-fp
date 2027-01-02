@@ -6,7 +6,7 @@
 
 - Chain typed writes with `WithDefault` and `WithValue`. Use `MissingKeys` to collect absent and null settings before startup. Existing procedural calls still work.
 - Load INI, JSON, TOML, YAML and dotenv from UTF-8 text or bounded streams. The caller owns the stream and can free it immediately after creating the source. Zero bytes read means EOF.
-- Use `DotEnvText` and `DotEnvStream` for strict validation before prefix filtering. Manual builds of `Config.DotEnv` need dotenv-fp v1.4.0 or a compatible later version. Full includes v1.4.0. For compatibility, `DotEnvFile` still reopens the file after preflight and can accept embedded NULs. Use a stable file or supply checked bytes.
+- Use `DotEnvText` and `DotEnvStream` for strict validation before prefix filtering. Manual builds of `Config.DotEnv` need dotenv-fp v1.4.0 or a compatible later version. Full includes dotenv-fp v1.9.0 with interpolation disabled. For compatibility, `DotEnvFile` still reopens the file after preflight and can accept embedded NULs. Use a stable file or supply checked bytes.
 - Export merged settings with `ConfigToJSON`. Text becomes JSON strings. Output omits origins and includes secrets without redaction. The JSON reader also preserves escaped NULs.
 - Try the Startup example in either ZIP or the LazarusSettings console project in Full. GitHub's automatic source archives omit bundled parsers.
 

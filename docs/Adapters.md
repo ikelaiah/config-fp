@@ -104,7 +104,7 @@ Both factories return reusable `IConfigSource` instances. Every `AddSource` chec
 
 ### Load dotenv settings from memory
 
-For a manual build of the development adapter, upgrade to dotenv-fp v1.4.0 and rebuild dependent units and Lazarus packages. The development Full ZIP bundles the parser. The published v1.1.0 ZIP keeps its original file-only adapter.
+For a manual build of the development adapter, use dotenv-fp v1.4.0 or a compatible later release and rebuild dependent units and Lazarus packages. The development Full ZIP bundles the parser. The published v1.1.0 ZIP keeps its original file-only adapter.
 
 ```pascal
 program MemorySettings;
