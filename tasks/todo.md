@@ -1,6 +1,6 @@
 # config-fp v1.2.0 implementation checklist
 
-[Implementation plan](plan.md) · Ready for maintainer review · API baseline `v1.1.0` · Automation baseline `858f3a9`
+[Implementation plan](plan.md) · Released · API baseline `v1.1.0` · Automation baseline `858f3a9`
 
 Tick a task after its acceptance criteria and verification pass. Put evidence in the review, including the revision, target, command and outcome. All boxes refer to v1.2.0 work. The existing Windows baseline is recorded separately in the plan.
 
@@ -81,7 +81,7 @@ Check `Finish(N)` and `Checks <> N` in Pascal. If the deployment child changes, 
 
 ## After a separately authorized release
 
-- [ ] **18 · Verify publication** (only after Gate G and maintainer release). Confirm both ZIPs and `SHA256SUMS` are available, then switch versioned links and remove preview labels. Check live README and DocSprout links, release notes and public download hashes. Rebuild the examples from the actual downloads. Keep the previous working links if publication is incomplete.
+- [x] **18 · Verify publication** (only after Gate G and maintainer release). Confirm both ZIPs and `SHA256SUMS` are available, then switch versioned links and remove preview labels. Check live README and DocSprout links, release notes and public download hashes. Rebuild the examples from the actual downloads. Keep the previous working links if publication is incomplete.
 
 ## Independent milestone verification
 
@@ -99,7 +99,11 @@ Checked items cover the independent work on Windows x86-64 with FPC 3.2.2 and La
 - **10a–10c and D2.** [PR #4](https://github.com/ikelaiah/config-fp/pull/4) pinned the MIT-licensed dotenv-fp v1.4.0 at `b2a0f4e`. A Windows probe confirmed identical UTF-8, BOM, duplicate and malformed-input behavior for both strict methods. The stream method rejected a one-byte-short limit. Source review confirmed the ceiling of `High(Integer) - 2`. The legacy file path accepted an embedded NUL rejected by both strict loaders. Retain preflight and reopening for file compatibility.
 - **C1–C3.** All nine suites and eight individual Lazarus packages passed. DotEnvSmoke now runs 68 checks and Layered runs 28. The other totals above are unchanged. The original Basic, Deployment, Weather and external-source consumers are unchanged from v1.1.0. The core still builds with the RTL alone. Windows 10,000-key medians were 27.517 ms load, 13.082 ms merge and 20.850 ms reads, with unchanged peak byte counts.
 - **C4 and F.** Built both ZIPs with `--tag v1.2.0`, checked SHA-256 and ran freshly extracted consumers. Full exercised both strict factories using FPC and Lazarus. Source, license and Lazarus package files matched approved parser checkouts. Core excluded parsers and adapters.
-- **C5 and G.** Six updater tests passed. DocSprout checked, audited and built four pages without audit errors or warnings. The strict example compiled and ran without leaks on Windows. The published v1.1.0 ZIP and checksum links returned HTTP 200. Reviewed the generated notes and tag-only publication workflow. The guard rejected `--tag v1.1.0`. Publication and task 18 await separate authorization.
+- **C5 and G.** Six updater tests passed. DocSprout checked, audited and built four pages without audit errors or warnings. The strict example compiled and ran without leaks on Windows. The published v1.1.0 ZIP and checksum links returned HTTP 200. Reviewed the generated notes and tag-only publication workflow. The guard rejected `--tag v1.1.0`. [PR #6](https://github.com/ikelaiah/config-fp/pull/6) subsequently upgraded the bundled parser to dotenv-fp v1.9.0. [Release CI](https://github.com/ikelaiah/config-fp/actions/runs/53292353834) passed on Windows and Linux at `38f198e`.
+
+## Publication
+
+The [v1.2.0 release](https://github.com/ikelaiah/config-fp/releases/tag/v1.2.0) includes both ZIPs and SHA256SUMS. Downloaded both archives, verified the published hashes and release notes, compared bundled sources and licenses with the approved pins, and rebuilt and ran the extracted consumers on Windows with FPC 3.2.2. The release links in README and DocSprout now target these assets.
 
 ## Verification commands
 

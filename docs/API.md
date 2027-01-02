@@ -51,9 +51,9 @@ Handle configuration errors at the application boundary. Display only paths and 
 | Limit exceeded | Check byte size, nesting and total nodes, including the merged result. Review input before increasing limits. |
 | Source failure | For `cfIO`, check permissions, the path or the stream reader. For `cfSyntax`, check UTF-8 and format syntax at the reported location when available. |
 
-## Chaining and validation (unreleased v1.2.0 preview)
+## Chaining and validation
 
-These calls require the development sources. `WithDefault(Path, Value)` and `WithValue(Path, Value)` accept the same four types as `SetDefault` and `SetValue`. Each write runs immediately and returns the same `TConfig`. Assign the instance before chaining so that `finally` can free it even if a step fails. A failure stops later calls and leaves earlier successful steps in place.
+`WithDefault(Path, Value)` and `WithValue(Path, Value)` accept the same four types as `SetDefault` and `SetValue`. Each write runs immediately and returns the same `TConfig`. Assign the instance before chaining so that `finally` can free it even if a step fails. A failure stops later calls and leaves earlier successful steps in place.
 
 ```pascal
 program Startup;
@@ -86,11 +86,11 @@ end.
 
 `MissingKeys(const Paths: array of UTF8String): TConfigKeys` returns a separate array of absent and null paths in request order, including repeats. Zero, false and empty strings count as present. An empty request returns an empty array. Invalid paths and traversal through incompatible parents still raise errors. Calling it leaves default eligibility and origins unchanged. `RequireKeys` reports the same list via `EConfigValidationError.Paths`.
 
-## Strict dotenv inputs (unreleased v1.2.0 preview)
+## Strict dotenv inputs
 
 Import `Config.DotEnv` and pass `DotEnvText(Data, Prefix)` or `DotEnvStream(Input, MaxBytes, Prefix)` to `AddSource`. The prefix defaults to empty. Acquisition reads the stream immediately. Parsing and prefix filtering happen on each load. A valid empty or fully filtered input closes defaults. See [stream ownership and dotenv validation](Adapters.md).
 
-## JSON export (unreleased v1.2.0 preview)
+## JSON export
 
 Import `Config.JSON` for `ConfigToJSON(Settings: TConfig): UTF8String`. It writes the merged root object in key order, preserving arrays, nulls, booleans, Int64 and finite Double values. Both signs of floating zero become `0.0`. Both `cvText` and `cvString` produce JSON strings, so reloading loses the automatic conversions available to `cvText`. Ensure the reader's limits accommodate the exported document.
 
