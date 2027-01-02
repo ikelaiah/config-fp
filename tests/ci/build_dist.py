@@ -14,9 +14,10 @@ OUTPUT = ROOT / "build/dist"
 PACKAGES = "packages/lazarus"
 COMMON = ["LICENSE", "README.md", "CHANGELOG.md", "docs/*.md", "docs/assets/config-fp.svg",
           "src/*.pas", "sources/*/*.pas", "examples/Basic/Basic.lpr",
-          "examples/Deployment/Deployment.lpr"]
+          "examples/Deployment/Deployment.lpr", "examples/Startup/Startup.lpr"]
 CORE_PACKAGES = ["config_fp", "config_fp_shared", "config_fp_sources"]
 FULL = ["adapters/*/*.pas", "examples/Weather/Weather.lpr",
+        "examples/LazarusSettings/LazarusSettings.lpr", "examples/LazarusSettings/LazarusSettings.lpi",
         "examples/Weather/weather.env", "examples/Weather/weather.toml"]
 
 
