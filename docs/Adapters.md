@@ -1,6 +1,6 @@
 # Optional inputs
 
-The [Full ZIP](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip) includes every adapter and the three MIT-licensed parsers. Use `fpc @config-fp.cfg` from the extracted directory followed by your program path. In PowerShell quote `'@config-fp.cfg'`. The response file contains relative search paths, so adjust them if you compile from another directory. Only imported units and their dependencies compile. Install the FPC packages required by your selected inputs.
+The [Full ZIP](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-full.zip) includes every adapter and the three MIT-licensed parsers. Use `fpc @config-fp.cfg` from the extracted directory followed by your program path. In PowerShell quote `'@config-fp.cfg'`. The response file contains relative search paths, so adjust them if you compile from another directory. Only imported units and their dependencies compile. Install the FPC packages required by your selected inputs.
 
 The Core ZIP supports environment variables and command-line arguments. For file inputs use Full. Import `Config` plus the units you select and call `Settings.AddSource(...)` once per layer.
 
@@ -84,9 +84,9 @@ python -B tests/ci/check_packages.py
 
 Use `--suite json` on either command for just JSON. The file runner also accepts `files`, `ini`, `toml`, `yaml`, `dotenv` and `combined`. The package runner offers each format plus `core`, `shared` and `sources`. The file tests write temporary fixtures. Use the scripts to keep them separate from project files.
 
-## In-memory inputs (unreleased v1.2.0 preview)
+## In-memory inputs
 
-Use development sources or a Full archive built from them. These additions use the same optional units and parsers as their file counterparts. The v1.1.0 ZIPs support only the file column.
+The Full ZIP includes all five adapters. Each format uses the same optional units and parser for files, text and streams.
 
 | Format | File | Text | Stream | Export |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ Both factories return reusable `IConfigSource` instances. Every `AddSource` chec
 
 ### Load dotenv settings from memory
 
-For a manual build of the development adapter, use dotenv-fp v1.4.0 or a compatible later release and rebuild dependent units and Lazarus packages. The development Full ZIP bundles the parser. The published v1.1.0 ZIP keeps its original file-only adapter.
+For a manual build of the dotenv adapter, use dotenv-fp v1.4.0 or a compatible later release and rebuild dependent units and Lazarus packages. The v1.2.0 Full ZIP bundles dotenv-fp v1.9.0.
 
 ```pascal
 program MemorySettings;
@@ -142,7 +142,7 @@ Both factories accept an optional final prefix. Omit it to load all keys. Filter
 
 ### Try the Lazarus project
 
-In a development Full archive, open `packages/lazarus/config_fp_full.lpk` in Lazarus and compile it. Open `examples/LazarusSettings/LazarusSettings.lpi`, build and run. This console project requires no LCL. To use individual packages instead, replace its Full dependency with `config_fp` and `config_fp_json` after linking `config_fp_shared`. The project prints `Exported 43 bytes`. Keep the payload private because [JSON export](API.md) includes every value.
+In the extracted Full ZIP, open `packages/lazarus/config_fp_full.lpk` in Lazarus and compile it. Open `examples/LazarusSettings/LazarusSettings.lpi`, build and run. This console project requires no LCL. To use individual packages instead, replace its Full dependency with `config_fp` and `config_fp_json` after linking `config_fp_shared`. The project prints `Exported 43 bytes`. Keep the payload private because [JSON export](API.md) includes every value.
 
 ```pascal
 program LazarusSettings;

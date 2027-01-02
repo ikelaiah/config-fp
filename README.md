@@ -2,7 +2,7 @@
 
 # config-fp
 
-**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip)** · [Download config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-core.zip)
+**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-full.zip)** · [Download config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-core.zip) · [SHA256SUMS](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/SHA256SUMS)
 
 Choose **Full** for all supported formats. It includes toml-fp, yaml-fp and dotenv-fp under `vendor/`. Choose **Core** for defaults, overrides, environment variables and command-line arguments using only the RTL. Neither ZIP requires Git or Python. GitHub’s automatic source archives omit the bundled parsers.
 
@@ -10,7 +10,7 @@ Choose **Full** for all supported formats. It includes toml-fp, yaml-fp and dote
 
 Layer application settings in Free Pascal and ask where a value came from. The core uses four units and the Free Pascal runtime library (RTL). Applications choose each input explicitly. There is no global configuration or automatic file search.
 
-## Start with either v1.1.0 ZIP
+## Start with either v1.2.0 ZIP
 
 Extract the ZIP into its own directory. From that directory, run the following command with FPC 3.2.2.
 
@@ -70,7 +70,7 @@ A bad override fails even when a fallback is available. This catches mistakes su
 
 ## Choose file formats
 
-These versions apply to the current checkout. The published v1.1.0 Full ZIP includes its own compatible parsers.
+These versions apply to the current checkout. The v1.2.0 Full ZIP bundles toml-fp, yaml-fp and dotenv-fp.
 
 | Application unit | Parser beyond the RTL |
 |---|---|
@@ -103,8 +103,8 @@ To check a parser locally without making changes, sign in to the GitHub CLI and 
 
 [MIT license](https://github.com/ikelaiah/config-fp/blob/main/LICENSE) · Copyright 2027 ikelaiah
 
-## v1.2.0 preview (unreleased)
+## What’s new in v1.2.0
 
-The downloads above contain v1.1.0. With the development sources, run `fpc -Fusrc examples/Startup/Startup.lpr` from the repository root to try chained writes and `MissingKeys` with only the RTL.
+From either extracted ZIP, run `fpc -Fusrc examples/Startup/Startup.lpr` to try chained writes and `MissingKeys` with only the RTL.
 
 INI, JSON, TOML, YAML and dotenv accept UTF-8 bytes or a bounded stream. For example, `Settings.AddSource(DotEnvText('APP_DB__PORT=5432', 'APP_'))` sets `db.port`. Manual builds of `Config.DotEnv` require dotenv-fp v1.4.0 or a compatible later release. The optional JSON adapter exports all effective values, including secrets. See the [API guide](docs/API.md) and [input and Lazarus examples](docs/Adapters.md) before using these features.

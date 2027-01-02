@@ -2,9 +2,9 @@
 
 Use config-fp to read typed settings from defaults, files, environment variables and command-line arguments. When a value surprises you, ask which source supplied it.
 
-## Choose a v1.1.0 download
+## Choose a v1.2.0 download
 
-**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip)** · [Download config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-core.zip)
+**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-full.zip)** · [Download config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-core.zip) · [SHA256SUMS](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/SHA256SUMS)
 
 Choose **Full** for all supported formats. It includes toml-fp, yaml-fp and dotenv-fp under `vendor/`. Choose **Core** for defaults, overrides, environment variables and command-line arguments using only the RTL. Neither ZIP requires Git or Python. GitHub’s automatic source archives omit the bundled parsers.
 
@@ -72,8 +72,8 @@ The first run reads `9000`. The environment source strips `APP_` and maps the do
 - Look up getters, overrides and error handling in the [API reference](API.md).
 - Follow [Custom sources](Custom-Sources.md) to load settings from your own data store.
 
-## v1.2.0 preview (unreleased)
+## What’s new in v1.2.0
 
-The v1.1.0 ZIPs above predate these examples. In a development checkout, compile `examples/Startup/Startup.lpr` with `fpc -Fusrc examples/Startup/Startup.lpr`. It checks for missing settings, supplies a local fallback and applies an override. The [API guide](API.md) explains how to chain calls safely.
+From either extracted ZIP, compile `examples/Startup/Startup.lpr` with `fpc -Fusrc examples/Startup/Startup.lpr`. It checks for missing settings, supplies a local fallback and applies an override. The [API guide](API.md) explains how to chain calls safely.
 
-For strict dotenv input, use `DotEnvText` or `DotEnvStream` with the development Full bundle. Manual installs need dotenv-fp v1.4.0 or a compatible later release. To load settings from memory, see the [adapter table and Lazarus project](Adapters.md). The project releases its stream before loading and prints only the size of the exported JSON. The JSON itself can contain secrets.
+For strict dotenv input, use `DotEnvText` or `DotEnvStream` with the Full ZIP. Manual installs need dotenv-fp v1.4.0 or a compatible later release. To load settings from memory, see the [adapter table and Lazarus project](Adapters.md). The project releases its stream before loading and prints only the size of the exported JSON. The JSON itself can contain secrets.
