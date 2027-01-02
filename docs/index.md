@@ -76,4 +76,4 @@ The first run reads `9000`. The environment source strips `APP_` and maps the do
 
 The v1.1.0 ZIPs above predate these examples. In a development checkout, compile `examples/Startup/Startup.lpr` with `fpc -Fusrc examples/Startup/Startup.lpr`. It checks for missing settings, supplies a local fallback and applies an override. The [API guide](API.md) explains how to chain calls safely.
 
-To load settings from memory, see the [adapter table and Lazarus project](Adapters.md). The project releases its stream before loading and prints only the size of the exported JSON. The JSON itself can contain secrets.
+For strict dotenv input, use `DotEnvText` or `DotEnvStream` with the development Full bundle. Manual installs need dotenv-fp v1.4.0. To load settings from memory, see the [adapter table and Lazarus project](Adapters.md). The project releases its stream before loading and prints only the size of the exported JSON. The JSON itself can contain secrets.

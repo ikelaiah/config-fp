@@ -1,6 +1,6 @@
 # config-fp v1.2.0 implementation checklist
 
-[Implementation plan](plan.md) · In progress · API baseline `v1.1.0` · Automation baseline `858f3a9`
+[Implementation plan](plan.md) · Ready for maintainer review · API baseline `v1.1.0` · Automation baseline `858f3a9`
 
 Tick a task after its acceptance criteria and verification pass. Put evidence in the review, including the revision, target, command and outcome. All boxes refer to v1.2.0 work. The existing Windows baseline is recorded separately in the plan.
 
@@ -46,14 +46,14 @@ Check `Finish(N)` and `Checks <> N` in Pascal. If the deployment child changes, 
 
 ### Strict dotenv dependency and integration
 
-- [ ] **10a · Verify the released parser** (after stable dotenv-fp v1.4.0 or a reviewed compatible successor). Keep 1.3.0 until publication. Review the updater's separate dependency PR, tag commit, license, Lazarus package, documentation and both FPC 3.2.2 CI targets. Wait for maintainer merge. Sync the approved `tests/ci/parsers.json` pin and clean parser checkout. Do not use a prerelease, permissive fallback or unmerged branch.
-- [ ] Compile a small consumer against both released strict methods. Verify real signatures, byte ceilings, UTF-8 and BOM behavior, duplicate handling and exception categories. Compare equivalent complete input through the string and stream methods. Report discrepancies before changing the adapter.
-- [ ] **10b · Implement the two strict factories** (after 10a and Gate C). In `adapters/dotenv/Config.DotEnv.pas` add `DotEnvText(Data, Prefix)` and `DotEnvStream(Input, MaxBytes, Prefix)` as specified in the plan. Default the prefix to empty. Take immutable snapshots, require an explicit stream cap, enforce target and parser limits at load time and pass original bytes to `LoadFromStringStrict`. Use a fresh parser per load. Never parse twice, reopen a stream or apply dotenv-fp's default stream cap to an existing snapshot.
-- [ ] Extend `tests/adapters/dotenv/DotEnvSmoke.lpr` and shared cases. Preserve the original 18 checks and adjust the exact count. Reuse the Gate D matrix. Exercise caller mutation, immediate stream disposal, short reads, failed probes, exact and excess bytes including BOM, malformed UTF-8, duplicate BOM, embedded NUL, Unicode and repeated failure then success. Check syntax, I/O and limit errors separately.
-- [ ] Test both factories with and without `APP_`. Keep upstream prefix empty, override enabled, interpolation and verbose output disabled. Verify case-insensitive filtering, `APP_DB__PORT` → `db.port`, `cvText`, typed reads, empty values, literal references and OS independence. Cover exact duplicates, normalized collisions, invalid segments, a malformed line outside the prefix and depth and node limits.
-- [ ] Confirm `cskCustom`, labels `DotEnv text` and `DotEnv stream` and original key locations. Check secret markers stay out of diagnostics. Test rollback after a valid overwrite followed by a syntax or mapping failure. Verify values, ordering, origins and default eligibility. Empty and fully filtered valid documents must close defaults.
-- [ ] **10c · Verify file compatibility** (after 10b). Rebuild unchanged `DotEnvFile` consumers. Compare existing and proposed single-read paths on valid input, malformed bytes, NUL, duplicate BOM, missing optional and required files, access failures and directories. Check original file origin, key location, limits, native codes and prefix behavior. Use checked raw bytes with one BOM owner only if behavior is compatible. Otherwise keep the existing strict file path and document the preflight limitation. Preserve the existing shared helper contracts.
-- [ ] **Gate D2** — Run C1–C5 with the merged pin, including isolated `dotenv`, combined layering in `tests/integration/Layered.lpr`, Weather, Lazarus and both ZIPs on Windows and Linux. Verify precedence from defaults through dotenv, environment and CLI. Recheck Core without vendor sources. Keep D2 open until results are recorded. A scope change needs explicit maintainer approval.
+- [x] **10a · Verify the released parser** (after stable dotenv-fp v1.4.0 or a reviewed compatible successor). Keep 1.3.0 until publication. Review the updater's separate dependency PR, tag commit, license, Lazarus package, documentation and both FPC 3.2.2 CI targets. Wait for maintainer merge. Sync the approved `tests/ci/parsers.json` pin and clean parser checkout. Do not use a prerelease, permissive fallback or unmerged branch.
+- [x] Compile a small consumer against both released strict methods. Verify real signatures, byte ceilings, UTF-8 and BOM behavior, duplicate handling and exception categories. Compare equivalent complete input through the string and stream methods. Report discrepancies before changing the adapter.
+- [x] **10b · Implement the two strict factories** (after 10a and Gate C). In `adapters/dotenv/Config.DotEnv.pas` add `DotEnvText(Data, Prefix)` and `DotEnvStream(Input, MaxBytes, Prefix)` as specified in the plan. Default the prefix to empty. Take immutable snapshots, require an explicit stream cap, enforce target and parser limits at load time and pass original bytes to `LoadFromStringStrict`. Use a fresh parser per load. Never parse twice, reopen a stream or apply dotenv-fp's default stream cap to an existing snapshot.
+- [x] Extend `tests/adapters/dotenv/DotEnvSmoke.lpr` and shared cases. Preserve the original 18 checks and adjust the exact count. Reuse the Gate D matrix. Exercise caller mutation, immediate stream disposal, short reads, failed probes, exact and excess bytes including BOM, malformed UTF-8, duplicate BOM, embedded NUL, Unicode and repeated failure then success. Check syntax, I/O and limit errors separately.
+- [x] Test both factories with and without `APP_`. Keep upstream prefix empty, override enabled, interpolation and verbose output disabled. Verify case-insensitive filtering, `APP_DB__PORT` → `db.port`, `cvText`, typed reads, empty values, literal references and OS independence. Cover exact duplicates, normalized collisions, invalid segments, a malformed line outside the prefix and depth and node limits.
+- [x] Confirm `cskCustom`, labels `DotEnv text` and `DotEnv stream` and original key locations. Check secret markers stay out of diagnostics. Test rollback after a valid overwrite followed by a syntax or mapping failure. Verify values, ordering, origins and default eligibility. Empty and fully filtered valid documents must close defaults.
+- [x] **10c · Verify file compatibility** (after 10b). Rebuild unchanged `DotEnvFile` consumers. Compare existing and proposed single-read paths on valid input, malformed bytes, NUL, duplicate BOM, missing optional and required files, access failures and directories. Check original file origin, key location, limits, native codes and prefix behavior. Use checked raw bytes with one BOM owner only if behavior is compatible. Otherwise keep the existing strict file path and document the preflight limitation. Preserve the existing shared helper contracts.
+- [x] **Gate D2** — Run C1–C5 with the merged pin, including isolated `dotenv`, combined layering in `tests/integration/Layered.lpr`, Weather, Lazarus and both ZIPs on Windows and Linux. Verify precedence from defaults through dotenv, environment and CLI. Recheck Core without vendor sources. Keep D2 open until results are recorded. A scope change needs explicit maintainer approval.
 
 ## M4 — JSON export
 
@@ -67,17 +67,17 @@ Check `Finish(N)` and `Checks <> N` in Pascal. If the deployment child changes, 
 - [x] **13 · Startup example** (small, after Gates B and E). Add `examples/Startup/Startup.lpr` and register the consumer and expected output in `tests/ci/check_core.py`. Exercise both validation outcomes. Pass C1 with `-Fusrc` alone for project units.
 - [x] **14 · Lazarus example** (small, after Gates B and E). Add `examples/LazarusSettings/LazarusSettings.lpi` and its `.lpr`. Build a local Full ZIP with the first command in C4. Extract it, copy in the project, link `config_fp_full.lpk` in a new Lazarus profile and build with `lazbuild`. Free the stream before loading. Verify the headless run prints a safe summary.
 - [x] **15a · Package examples** (small, after 13–14). Update `tests/ci/build_dist.py` and `tests/ci/check_dist.py`. Check both archives include Startup, only Full includes LazarusSettings, and neither contains generated units, IDE state or test output. Run both examples from fresh extractions with spaces in their paths, without copying examples or reusing profiles. Verify Core compiles without adapters or vendor sources. Run C4.
-- [ ] After 10b, include a Full-only smoke consumer for both strict factories and check the bundled parser and license against the approved pin. Run C4 again after 10c.
+- [x] After 10b, include a Full-only smoke consumer for both strict factories and check the bundled parser and license against the approved pin. Run C4 again after 10c.
 - [x] **15b · Update guides** (medium, after 15a). Edit `README.md`, `docs/index.md`, `docs/API.md` and `docs/Adapters.md`. Derive snippets from compiled examples and verify them in context. Keep stable links working, mark preview APIs and confirm the weekly updater still recognizes the parser rows and clone commands. Check dependency requirements, PowerShell quoting, stream ownership, dotenv limits, provenance and privacy warnings. Run C5.
-- [ ] After 10c, add tested dotenv text and stream examples. Document the manual parser upgrade, prefix, ownership, EOF behavior, required stream cap and verified file behavior. Check the published v1.1.0 instructions still work. Rerun C5.
+- [x] After 10c, add tested dotenv text and stream examples. Document the manual parser upgrade, prefix, ownership, EOF behavior, required stream cap and verified file behavior. Check the published v1.1.0 instructions still work. Rerun C5.
 - [x] **Gate F** — Follow both guides using only fresh ZIPs. Verify Full remains primary, existing parser update tests still locate their edit targets and old examples still work.
-- [ ] Repeat Gate F after integrating the approved dotenv update.
+- [x] Repeat Gate F after integrating the approved dotenv update.
 
 ## M6 — Release readiness
 
-- [ ] **16 · Verify the release candidate** (after Gates A–F, including D2). Run C1–C5, the unchanged v1.1.0 callers and the complete Windows and Linux matrix. Compare results with 01. Check all expected assertion totals including runner literals. Investigate every new warning, leak, unexpected compiled unit or performance regression. Record any unverified environment.
-- [ ] **17 · Prepare notes** (after 16). Review `CHANGELOG.md`, `.github/workflows/ci.yml` and generated `build/dist/notes.md`. Call out the strict dotenv dependency for manual installs and unchanged Core requirements. Once the first changelog entry is 1.2.0, run `python -B tests/ci/build_dist.py --deps .. --tag v1.2.0` with the correct checkout parent, then rerun `python -B tests/ci/check_dist.py`. Verify the previous version fails the tag guard.
-- [ ] **Gate G** — Attach evidence for A–F including D2 and the tag guard. Confirm Full remains primary, download links work for the published version and no new automatic merge, tag or release step was added. Stop for maintainer review.
+- [x] **16 · Verify the release candidate** (after Gates A–F, including D2). Run C1–C5, the unchanged v1.1.0 callers and the complete Windows and Linux matrix. Compare results with 01. Check all expected assertion totals including runner literals. Investigate every new warning, leak, unexpected compiled unit or performance regression. Record any unverified environment.
+- [x] **17 · Prepare notes** (after 16). Review `CHANGELOG.md`, `.github/workflows/ci.yml` and generated `build/dist/notes.md`. Call out the strict dotenv dependency for manual installs and unchanged Core requirements. Once the first changelog entry is 1.2.0, run `python -B tests/ci/build_dist.py --deps .. --tag v1.2.0` with the correct checkout parent, then rerun `python -B tests/ci/check_dist.py`. Verify the previous version fails the tag guard.
+- [x] **Gate G** — Attach evidence for A–F including D2 and the tag guard. Confirm Full remains primary, download links work for the published version and no new automatic merge, tag or release step was added. Stop for maintainer review.
 
 ## After a separately authorized release
 
@@ -85,12 +85,21 @@ Check `Finish(N)` and `Checks <> N` in Pascal. If the deployment child changes, 
 
 ## Independent milestone verification
 
-Checked items cover the independent work on Windows x86-64 with FPC 3.2.2 and Lazarus 4.8 through `f46b4d7` and the accompanying preview guides. See the implementation PR for Windows and Linux Actions results. Release verification remains open.
+Checked items cover the independent work on Windows x86-64 with FPC 3.2.2 and Lazarus 4.8 through `f46b4d7` and the accompanying preview guides. See the implementation PR for Windows and Linux Actions results. The integrated results below supersede these initial counts.
 
 - C1–C3 passed in checked and optimized test modes with unchanged v1.1.0 examples and external source. The three parser hashes match the v1.1.0 runner. All eight individual Lazarus packages passed. The four core units still build with RTL alone.
 - CoreSmoke 67, LayerSmoke 149, FileSmoke 27, DeploymentSmoke child 61, CustomSourceTest 30, Layered 23, JSONSmoke 100, INISmoke 43, TOMLSmoke 38, YAMLSmoke 68, DotEnvSmoke 18.
 - The numeric probe and export tests preserved the target Doubles in both locales. Five optimized processes per size gave median export times of 4.93 ms and 43.10 ms for 1,000 and 10,000 keys, producing 19,001 and 190,001 bytes with peak growth of 39,584 and 386,720 bytes respectively.
 - C4 passed for fresh Full and Core extractions in paths with spaces. C5 passed with six updater tests and four rendered pages, zero audit errors or warnings. Stable download links remain on v1.1.0.
+
+## Integrated prerelease verification
+
+[PR #5](https://github.com/ikelaiah/config-fp/pull/5) at `16e995e` passed [all 19 release checks](https://github.com/ikelaiah/config-fp/actions/runs/53281378559) on Windows and Ubuntu 24.04 with FPC 3.2.2 x86-64. The tag-only publication job was skipped.
+
+- **10a–10c and D2.** [PR #4](https://github.com/ikelaiah/config-fp/pull/4) pinned the MIT-licensed dotenv-fp v1.4.0 at `b2a0f4e`. A Windows probe confirmed identical UTF-8, BOM, duplicate and malformed-input behavior for both strict methods. The stream method rejected a one-byte-short limit. Source review confirmed the ceiling of `High(Integer) - 2`. The legacy file path accepted an embedded NUL rejected by both strict loaders. Retain preflight and reopening for file compatibility.
+- **C1–C3.** All nine suites and eight individual Lazarus packages passed. DotEnvSmoke now runs 68 checks and Layered runs 28. The other totals above are unchanged. The original Basic, Deployment, Weather and external-source consumers are unchanged from v1.1.0. The core still builds with the RTL alone. Windows 10,000-key medians were 27.517 ms load, 13.082 ms merge and 20.850 ms reads, with unchanged peak byte counts.
+- **C4 and F.** Built both ZIPs with `--tag v1.2.0`, checked SHA-256 and ran freshly extracted consumers. Full exercised both strict factories using FPC and Lazarus. Source, license and Lazarus package files matched approved parser checkouts. Core excluded parsers and adapters.
+- **C5 and G.** Six updater tests passed. DocSprout checked, audited and built four pages without audit errors or warnings. The strict example compiled and ran without leaks on Windows. The published v1.1.0 ZIP and checksum links returned HTTP 200. Reviewed the generated notes and tag-only publication workflow. The guard rejected `--tag v1.1.0`. Publication and task 18 await separate authorization.
 
 ## Verification commands
 
@@ -139,7 +148,7 @@ The file runner includes the combined suite. Check Lazarus 4.8 on Windows and 3.
 
 ```sh
 python -B tests/ci/build_dist.py --deps ..
-python -B tests/ci/check_dist.py
+python -B tests/ci/check_dist.py --deps ..
 ```
 
 Inspect `build/dist/SHA256SUMS`, Full and Core inventories, parser licenses and compiled outputs. Check both platforms consume the same Actions artifact.

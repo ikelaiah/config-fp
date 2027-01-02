@@ -70,6 +70,8 @@ A bad override fails even when a fallback is available. This catches mistakes su
 
 ## Choose file formats
 
+These versions apply to the current checkout. The published v1.1.0 Full ZIP includes its own compatible parsers.
+
 | Application unit | Parser beyond the RTL |
 |---|---|
 | `Config.INI` | FPC IniFiles |
@@ -105,4 +107,4 @@ To check a parser locally without making changes, sign in to the GitHub CLI and 
 
 The downloads above contain v1.1.0. With the development sources, run `fpc -Fusrc examples/Startup/Startup.lpr` from the repository root to try chained writes and `MissingKeys` with only the RTL.
 
-INI, JSON, TOML and YAML can also load UTF-8 bytes or a bounded stream. Dotenv remains file-only. The optional JSON adapter exports all effective values, including secrets. See the [API guide](docs/API.md) and [input and Lazarus examples](docs/Adapters.md) before using these features.
+INI, JSON, TOML, YAML and dotenv accept UTF-8 bytes or a bounded stream. For example, `Settings.AddSource(DotEnvText('APP_DB__PORT=5432', 'APP_'))` sets `db.port`. Manual builds of `Config.DotEnv` require dotenv-fp v1.4.0 or a compatible later release. The optional JSON adapter exports all effective values, including secrets. See the [API guide](docs/API.md) and [input and Lazarus examples](docs/Adapters.md) before using these features.
