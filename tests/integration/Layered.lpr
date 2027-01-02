@@ -2,12 +2,13 @@ program Layered;
 
 {$mode objfpc}{$H+}{$J-}
 
-uses SysUtils, Config, Config.TOML, Config.DotEnv, Config.Environment,
+uses Classes, SysUtils, Config, Config.TOML, Config.DotEnv, Config.Environment,
   Config.CommandLine, Config.INI, Config.JSON, Config.YAML, FileCases;
 
 procedure CheckLayers;
 var
   C: TConfig;
+  Stream: TStringStream;
 
   procedure ExpectCity(const City, Source: string);
   begin
@@ -34,6 +35,18 @@ begin
     C.AddSource(DotEnvFile('weather.env', cfRequired, 'APP_'));
     ExpectCity('Oslo', 'DotEnv');
     Check(GetEnvironmentVariable('APP_WEATHER__CITY') = 'Tokyo', 'process unchanged');
+    C.AddSource(DotEnvText('APP_SERVER__PORT=8100', 'APP_'));
+    ExpectPort(8100, 'DotEnv text');
+    ExpectCity('Oslo', 'DotEnv');
+    Stream := TStringStream.Create('APP_WEATHER__CITY=Paris');
+    try
+      C.AddSource(DotEnvStream(Stream, 128, 'APP_'));
+    finally
+      Stream.Free;
+    end;
+    ExpectCity('Paris', 'DotEnv stream');
+    ExpectPort(8100, 'DotEnv text');
+    Check(GetEnvironmentVariable('APP_WEATHER__CITY') = 'Tokyo', 'memory leaves OS unchanged');
     C.AddSource(Environment('APP_'));
     ExpectCity('Tokyo', 'environment');
     ExpectPort(9000, 'environment');
@@ -82,5 +95,5 @@ end;
 
 begin
   CheckLayers;
-  Finish(23);
+  Finish(28);
 end.
