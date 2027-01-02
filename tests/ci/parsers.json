@@ -8,7 +8,7 @@
     "commit": "3544fb46a68e7ee6afe27939eb001528e7bad161"
   },
   "dotenv": {
-    "version": "1.3.0",
-    "commit": "8a88f7d59acb45d48eee835c97a590f97c711fcd"
+    "version": "1.4.0",
+    "commit": "b2a0f4ee2c707d10f725e3b7a990e1475a8242be"
   }
 }
