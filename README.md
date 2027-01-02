@@ -100,3 +100,9 @@ The workflow uses the built-in GitHub token and requires Actions PR creation to 
 To check a parser locally without making changes, sign in to the GitHub CLI and run `python -B tests/ci/update_parsers.py toml` from a checkout. Substitute `yaml` or `dotenv` for the other parsers.
 
 [MIT license](https://github.com/ikelaiah/config-fp/blob/main/LICENSE) · Copyright 2027 ikelaiah
+
+## v1.2.0 preview (unreleased)
+
+The downloads above contain v1.1.0. With the development sources, run `fpc -Fusrc examples/Startup/Startup.lpr` from the repository root to try chained writes and `MissingKeys` with only the RTL.
+
+INI, JSON, TOML and YAML can also load UTF-8 bytes or a bounded stream. Dotenv remains file-only. The optional JSON adapter exports all effective values, including secrets. See the [API guide](docs/API.md) and [input and Lazarus examples](docs/Adapters.md) before using these features.

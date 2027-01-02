@@ -83,3 +83,59 @@ python -B tests/ci/check_packages.py
 ```
 
 Use `--suite json` on either command for just JSON. The file runner also accepts `files`, `ini`, `toml`, `yaml`, `dotenv` and `combined`. The package runner offers each format plus `core`, `shared` and `sources`. The file tests write temporary fixtures. Use the scripts to keep them separate from project files.
+
+## In-memory inputs (unreleased v1.2.0 preview)
+
+Use development sources or a Full archive built from them. These additions use the same optional units and parsers as their file counterparts. The v1.1.0 ZIPs support only the file column.
+
+| Format | File | Text | Stream | Export |
+|---|---|---|---|---|
+| INI | `INIFile` | `INIText` | `INIStream` | No |
+| JSON | `JSONFile` | `JSONText` | `JSONStream` | `ConfigToJSON` |
+| TOML | `TOMLFile` | `TOMLText` | `TOMLStream` | No |
+| YAML | `YAMLFile` | `YAMLText` | `YAMLStream` | No |
+| Dotenv | `DotEnvFile` | No | No | No |
+
+Each text factory copies `const Data: RawByteString` containing UTF-8 bytes. Each stream factory takes `Input: TStream; MaxBytes: Int64` and snapshots bytes from the current cursor immediately. Choose a positive cap, usually `Limits.MaxFileBytes`. A nil stream raises `EConfigStateError`. A nonpositive cap or excess input raises `EConfigLimitError`. The factory may consume one byte beyond the cap to detect overflow. It never seeks, closes or retains the stream. The cursor may advance even on failure.
+
+Short positive reads continue. Zero means EOF. Invalid read counts and stream I/O exceptions produce `EConfigSourceError` with `cfIO`. FPC 3.2.2 handle streams can return zero on a read error. Use a reliable synchronous stream or use the file factory for a path.
+
+Both factories return reusable `IConfigSource` instances. Every `AddSource` checks `MaxFileBytes` including any BOM, validates UTF-8, removes one leading UTF-8 BOM and parses a private copy. Empty input follows the file format's rules. Memory sources never skip. Syntax errors report `cfSyntax` and failed loads leave the previous configuration intact. Origins use `cskCustom` with labels such as `JSON text` and `JSON stream`.
+
+### Try the Lazarus project
+
+In a development Full archive, open `packages/lazarus/config_fp_full.lpk` in Lazarus and compile it. Open `examples/LazarusSettings/LazarusSettings.lpi`, build and run. This console project requires no LCL. To use individual packages instead, replace its Full dependency with `config_fp` and `config_fp_json` after linking `config_fp_shared`. The project prints `Exported 43 bytes`. Keep the payload private because [JSON export](API.md) includes every value.
+
+```pascal
+program LazarusSettings;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses Classes, Config, Config.JSON;
+
+var
+  Settings: TConfig;
+  Input: TStringStream;
+  Source: IConfigSource;
+  Payload: UTF8String;
+begin
+  Settings := TConfig.Create;
+  try
+    Input := TStringStream.Create('{"server":{"host":"localhost"}}');
+    try
+      Source := JSONStream(Input, 4096);
+    finally
+      Input.Free;
+    end;
+    Settings.WithDefault('server.port', 8080)
+            .AddSource(Source)
+            .WithValue('server.port', 9000);
+    Settings.RequireKeys(['server.host', 'server.port']);
+    Payload := ConfigToJSON(Settings);
+    { Avoid printing a configuration that could include secrets. }
+    WriteLn('Exported ', Length(Payload), ' bytes');
+  finally
+    Settings.Free;
+  end;
+end.
+```

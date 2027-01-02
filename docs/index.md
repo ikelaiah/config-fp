@@ -71,3 +71,9 @@ The first run reads `9000`. The environment source strips `APP_` and maps the do
 - See [Optional inputs](Adapters.md) for INI, JSON, TOML, YAML and dotenv setup. Only the TOML adapter needs toml-fp.
 - Look up getters, overrides and error handling in the [API reference](API.md).
 - Follow [Custom sources](Custom-Sources.md) to load settings from your own data store.
+
+## v1.2.0 preview (unreleased)
+
+The v1.1.0 ZIPs above predate these examples. In a development checkout, compile `examples/Startup/Startup.lpr` with `fpc -Fusrc examples/Startup/Startup.lpr`. It checks for missing settings, supplies a local fallback and applies an override. The [API guide](API.md) explains how to chain calls safely.
+
+To load settings from memory, see the [adapter table and Lazarus project](Adapters.md). The project releases its stream before loading and prints only the size of the exported JSON. The JSON itself can contain secrets.

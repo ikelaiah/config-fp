@@ -50,3 +50,44 @@ Handle configuration errors at the application boundary. Display only paths and 
 | State error | Set defaults before overrides or successful loads. Pass a real source and avoid modifying the target from a source callback. |
 | Limit exceeded | Check byte size, nesting and total nodes, including the merged result. Review input before increasing limits. |
 | Source failure | For `cfIO`, check permissions, the path or the stream reader. For `cfSyntax`, check UTF-8 and format syntax at the reported location when available. |
+
+## Chaining and validation (unreleased v1.2.0 preview)
+
+These calls require the development sources. `WithDefault(Path, Value)` and `WithValue(Path, Value)` accept the same four types as `SetDefault` and `SetValue`. Each write runs immediately and returns the same `TConfig`. Assign the instance before chaining so that `finally` can free it even if a step fails. A failure stops later calls and leaves earlier successful steps in place.
+
+```pascal
+program Startup;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses Config;
+
+var
+  Settings: TConfig;
+  Missing: TConfigKeys;
+begin
+  Settings := TConfig.Create;
+  try
+    Settings.WithDefault('server.port', 8080).WithDefault('server.tls', False);
+    Missing := Settings.MissingKeys(['server.host', 'server.port']);
+    if Length(Missing) > 0 then
+    begin
+      WriteLn('Missing ', Missing[0], '. Using the local interface.');
+      Settings.SetDefault('server.host', 'localhost');
+    end;
+    Settings.WithValue('server.port', 9000).RequireKeys(['server.host', 'server.port']);
+    WriteLn('Ready on ', Settings.GetString('server.host'), ':',
+      Settings.GetInteger('server.port'));
+  finally
+    Settings.Free;
+  end;
+end.
+```
+
+`MissingKeys(const Paths: array of UTF8String): TConfigKeys` returns a separate array of absent and null paths in request order, including repeats. Zero, false and empty strings count as present. An empty request returns an empty array. Invalid paths and traversal through incompatible parents still raise errors. Calling it leaves default eligibility and origins unchanged. `RequireKeys` reports the same list via `EConfigValidationError.Paths`.
+
+## JSON export (unreleased v1.2.0 preview)
+
+Import `Config.JSON` for `ConfigToJSON(Settings: TConfig): UTF8String`. It writes the merged root object in key order, preserving arrays, nulls, booleans, Int64 and finite Double values. Both signs of floating zero become `0.0`. Both `cvText` and `cvString` produce JSON strings, so reloading loses the automatic conversions available to `cvText`. Ensure the reader's limits accommodate the exported document.
+
+The function leaves settings and origins unchanged. A nil instance raises `EConfigStateError`. Invalid UTF-8 in names or values raises `EConfigConversionError`. Output omits provenance and **includes secrets without redaction**. Keep it out of logs. See the [Lazarus example](Adapters.md) for a safe size summary.
