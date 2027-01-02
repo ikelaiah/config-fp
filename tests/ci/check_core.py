@@ -86,6 +86,8 @@ def run_consumer(exe, mode):
             (env, [], "port=9000 source=environment (APP_SERVER__PORT)"),
             (env, ["--set", "server.port=9100"], "port=9100 source=command line (argument 2)"),
         ]
+    elif exe.stem == "Startup":
+        cases = [(None, [], "Ready on localhost:9000")]
     elif exe.stem == "Basic":
         cases = [(None, [], "Listening on localhost:9000")]
     else:
@@ -129,6 +131,7 @@ def check(build, suite):
             "tests/rtl/LayerSmoke.lpr": CORE,
             "tests/external-source/CustomSourceTest.lpr": CORE | {"customsource"},
             "examples/Basic/Basic.lpr": CORE,
+            "examples/Startup/Startup.lpr": CORE,
         })
         # Rebuild Basic as a standalone distribution with no sources/ directory.
         (bare / "src").mkdir(parents=True)

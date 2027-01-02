@@ -69,6 +69,7 @@ begin
     C.AddSource(INIFile('a.ini'));
     ExpectPort(8000, 'INI');
     Check(C.KindOf('server.port') = cvText, 'INI text');
+    Check(Pos('"port":"8000"', ConfigToJSON(C)) > 0, 'INI text remains quoted');
     C.AddSource(JSONFile('b.json'));
     ExpectPort(8000, 'JSON');
     Check(C.KindOf('server.port') = cvInteger, 'JSON integer');
@@ -81,5 +82,5 @@ end;
 
 begin
   CheckLayers;
-  Finish(22);
+  Finish(23);
 end.

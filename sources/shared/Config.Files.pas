@@ -4,7 +4,30 @@ unit Config.Files;
 
 interface
 
-uses Config.Types;
+uses Classes, Config.Types;
+
+type
+  { Keep file reads lazy and memory input reusable across different target limits. }
+  TConfigInput = class(TInterfacedObject)
+  private
+    FName, FPath: string;
+    FPolicy: TConfigFilePolicy;
+    FBytes: RawByteString;
+    FKind: TConfigSourceKind;
+  protected
+    function ReadInput(MaxBytes: Int64; out Data: RawByteString): TConfigLoadResult;
+    property InputKind: TConfigSourceKind read FKind;
+  public
+    constructor CreateFile(const AName, Path: string; Policy: TConfigFilePolicy);
+    constructor CreateText(const AName: string; const Data: RawByteString);
+    constructor CreateStream(const AName: string; Input: TStream; MaxBytes: Int64);
+    function GetName: string;
+  end;
+
+{ Borrow a synchronous stream until EOF. Count one probe byte at the boundary. }
+function SnapshotStream(Input: TStream; MaxBytes: Int64): RawByteString;
+{ Raises a sanitized syntax error if Data is not well-formed UTF-8. }
+procedure ValidateUTF8(const Data: RawByteString);
 
 { Read raw UTF-8 bytes, counting an optional leading BOM towards MaxBytes.
   Only confirmed absence with cfOptional skips a source. }
@@ -60,6 +83,92 @@ begin
   end;
 end;
 
+procedure PrepareBytes(var Data: RawByteString);
+begin
+  ValidateUTF8(Data);
+  if Copy(Data, 1, 3) = #$EF#$BB#$BF then Delete(Data, 1, 3);
+end;
+
+function SnapshotStream(Input: TStream; MaxBytes: Int64): RawByteString;
+var
+  Buffer: array[0..16383] of Byte;
+  Used, Capacity: SizeInt;
+  N, Wanted: LongInt;
+begin
+  if Input = nil then raise EConfigStateError.Create('Missing input stream');
+  if MaxBytes <= 0 then raise EConfigLimitError.Create('Invalid stream byte limit');
+  Result := '';
+  Used := 0;
+  repeat
+    Wanted := SizeOf(Buffer);
+    if MaxBytes = Used then Wanted := 1
+    else if MaxBytes - Used < Wanted then Wanted := MaxBytes - Used;
+    try
+      N := Input.Read(Buffer, Wanted);
+    except
+      on EStreamError do raise EConfigSourceError.CreateFailure(cfIO);
+      on EInOutError do raise EConfigSourceError.CreateFailure(cfIO);
+    end;
+    if (N < 0) or (N > Wanted) then raise EConfigSourceError.CreateFailure(cfIO);
+    if N = 0 then Break;
+    if (N > MaxBytes - Used) or (Used > High(SizeInt) - N) then
+      raise EConfigLimitError.Create('Stream exceeds byte limit');
+    if Used + N > Length(Result) then
+    begin
+      Capacity := Length(Result);
+      if Capacity < SizeOf(Buffer) then Capacity := SizeOf(Buffer)
+      else if Capacity <= High(SizeInt) div 2 then Capacity := Capacity * 2
+      else Capacity := Used + N;
+      if Capacity > MaxBytes then Capacity := MaxBytes;
+      SetLength(Result, Capacity);
+    end;
+    Move(Buffer, Result[Used + 1], N);
+    Inc(Used, N);
+  until False;
+  SetLength(Result, Used);
+end;
+
+constructor TConfigInput.CreateFile(const AName, Path: string; Policy: TConfigFilePolicy);
+begin
+  inherited Create;
+  FName := AName;
+  FKind := cskFile;
+  FPath := Path;
+  FPolicy := Policy;
+end;
+
+constructor TConfigInput.CreateText(const AName: string; const Data: RawByteString);
+begin
+  inherited Create;
+  FName := AName + ' text';
+  FKind := cskCustom;
+  FBytes := Copy(Data, 1, Length(Data));
+end;
+
+constructor TConfigInput.CreateStream(const AName: string; Input: TStream; MaxBytes: Int64);
+begin
+  inherited Create;
+  FName := AName + ' stream';
+  FKind := cskCustom;
+  FBytes := SnapshotStream(Input, MaxBytes);
+end;
+
+function TConfigInput.GetName: string;
+begin
+  Result := FName;
+end;
+
+function TConfigInput.ReadInput(MaxBytes: Int64; out Data: RawByteString): TConfigLoadResult;
+begin
+  if FKind = cskFile then Exit(ReadConfigFile(FPath, FPolicy, MaxBytes, Data));
+  if Length(FBytes) > MaxBytes then
+    raise EConfigLimitError.Create('Memory input exceeds byte limit');
+  { Parsers may normalize escapes in place. Never expose the saved bytes. }
+  Data := Copy(FBytes, 1, Length(FBytes));
+  PrepareBytes(Data);
+  Result := clrLoaded;
+end;
+
 function ReadConfigFile(const Path: string; Policy: TConfigFilePolicy;
   MaxBytes: Int64; out Data: RawByteString): TConfigLoadResult;
 var
@@ -110,8 +219,7 @@ begin
   finally
     FileClose(Handle);
   end;
-  ValidateUTF8(Data);
-  if Copy(Data, 1, 3) = #$EF#$BB#$BF then Delete(Data, 1, 3);
+  PrepareBytes(Data);
   Result := clrLoaded;
 end;
 

@@ -4,37 +4,41 @@ unit Config.JSON;
 
 interface
 
-uses Config.Types, Config.Document;
+uses Classes, Config, Config.Types, Config.Document;
 
 { Load one JSON file when AddSource is called. Optional skips only absent files. }
 function JSONFile(const Path: string; Policy: TConfigFilePolicy = cfRequired): IConfigSource;
 
+{ Snapshot UTF-8 bytes now, parse on each AddSource. The caller owns Input. }
+function JSONText(const Data: RawByteString): IConfigSource;
+function JSONStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+
+{ Export effective values, including secrets. No provenance or file writes. }
+function ConfigToJSON(Settings: TConfig): UTF8String;
+
 implementation
 
-uses Config.Files, SysUtils, Classes, fpjson, jsonscanner, jsonparser;
+uses Config.Files, SysUtils, fpjson, jsonscanner, jsonparser;
 
 type
-  TJSONSource = class(TInterfacedObject, IConfigSource)
-    Path: string;
-    Policy: TConfigFilePolicy;
-    function GetName: string;
+  TJSONSource = class(TConfigInput, IConfigSource)
     function Load(const Limits: TConfigLimits;
       out Document: TConfigDocument): TConfigLoadResult;
   end;
 
 function JSONFile(const Path: string; Policy: TConfigFilePolicy): IConfigSource;
-var
-  Source: TJSONSource;
 begin
-  Source := TJSONSource.Create;
-  Result := Source;
-  Source.Path := Path;
-  Source.Policy := Policy;
+  Result := TJSONSource.CreateFile('JSON', Path, Policy);
 end;
 
-function TJSONSource.GetName: string;
+function JSONText(const Data: RawByteString): IConfigSource;
 begin
-  Result := 'JSON';
+  Result := TJSONSource.CreateText('JSON', Data);
+end;
+
+function JSONStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+begin
+  Result := TJSONSource.CreateStream('JSON', Input, MaxBytes);
 end;
 
 type
@@ -122,6 +126,15 @@ begin
       if Data[I + 1] = 'u' then
       begin
         First := ReadHexUnit(Data, I + 2);
+        { FPC 3.2.2 drops U+0000 as its pending-escape sentinel. $FF cannot
+          occur in validated UTF-8. Carry it through the raw scanner only. }
+        if First = 0 then
+        begin
+          Inc(Used);
+          Data[Used] := #$FF;
+          Inc(I, 6);
+          Continue;
+        end;
         if First >= $80 then
         begin
           Inc(I, 6);
@@ -162,6 +175,15 @@ begin
   SetString(Result, PAnsiChar(Value), Length(Value));
 end;
 
+function TokenBytes(const Token: UTF8String): UTF8String;
+var
+  I: SizeInt;
+begin
+  Result := Token;
+  for I := 1 to Length(Result) do
+    if Result[I] = #$FF then Result[I] := #0;
+end;
+
 procedure Convert(Container: TJSONData; Parent: TConfigNode);
 var
   I: Integer;
@@ -174,7 +196,7 @@ begin
   for I := 0 to Container.Count - 1 do
   begin
     Item := Container.Items[I];
-    if not IsArray then Key := TJSONObject(Container).Names[I];
+    if not IsArray then Key := TokenBytes(TJSONObject(Container).Names[I]);
     case Item.JSONType of
       jtObject, jtArray:
         begin
@@ -192,8 +214,8 @@ begin
         end
         else if IsArray then Parent.AppendInteger(Item.AsInt64) else Parent.AddInteger(Key, Item.AsInt64);
       jtString:
-        if IsArray then Parent.AppendString(StringBytes(Item.AsString))
-        else Parent.AddString(Key, StringBytes(Item.AsString));
+        if IsArray then Parent.AppendString(StringBytes(TokenBytes(Item.AsString)))
+        else Parent.AddString(Key, StringBytes(TokenBytes(Item.AsString)));
       jtBoolean:
         if IsArray then Parent.AppendBoolean(Item.AsBoolean) else Parent.AddBoolean(Key, Item.AsBoolean);
       jtNull:
@@ -212,9 +234,9 @@ var
   Root: TJSONData;
 begin
   Document := nil;
-  Result := ReadConfigFile(Path, Policy, Limits.MaxFileBytes, Data);
+  Result := ReadInput(Limits.MaxFileBytes, Data);
   if Result = clrSkipped then Exit;
-  Draft := TConfigDocument.Create(Limits, cskFile);
+  Draft := TConfigDocument.Create(Limits, InputKind);
   try
     try
       if Pos(#0, Data) <> 0 then raise EConfigSourceError.CreateFailure(cfSyntax);
@@ -244,6 +266,93 @@ begin
     Draft := nil;
   finally
     Draft.Free;
+  end;
+end;
+
+function ConfigToJSON(Settings: TConfig): UTF8String;
+var
+  Output: TMemoryStream;
+
+  procedure Emit(const Bytes: UTF8String);
+  begin
+    if Bytes <> '' then Output.WriteBuffer(Bytes[1], Length(Bytes));
+  end;
+
+  procedure Quoted(const Bytes: RawByteString);
+  var
+    Text: UTF8String;
+  begin
+    try
+      ValidateUTF8(Bytes);
+    except
+      on EConfigSourceError do
+        raise EConfigConversionError.Create('JSON export requires valid UTF-8');
+    end;
+    SetString(Text, PAnsiChar(Bytes), Length(Bytes));
+    Emit('"' + StringToJSONString(Text) + '"');
+  end;
+
+  procedure WriteNode(const Path: UTF8String; Kind: TConfigValueKind);
+  var
+    Names: TConfigKeys;
+    Child, Number: UTF8String;
+    I: SizeInt;
+    X: Double;
+  begin
+    case Kind of
+      cvObject:
+        begin
+          Emit('{');
+          Names := Settings.Keys(Path);
+          for I := 0 to High(Names) do
+          begin
+            if I > 0 then Emit(',');
+            Quoted(Names[I]);
+            Emit(':');
+            Child := EscapeConfigKey(Names[I]);
+            if Path <> '' then Child := Path + '.' + Child;
+            WriteNode(Child, Settings.KindOf(Child));
+          end;
+          Emit('}');
+        end;
+      cvArray:
+        begin
+          Emit('[');
+          for I := 0 to Settings.Count(Path) - 1 do
+          begin
+            if I > 0 then Emit(',');
+            Child := Path + '[' + IntToStr(I) + ']';
+            WriteNode(Child, Settings.KindOf(Child));
+          end;
+          Emit(']');
+        end;
+      cvText, cvString: Quoted(Settings.GetString(Path));
+      cvInteger: Emit(IntToStr(Settings.GetInteger(Path)));
+      cvFloat:
+        begin
+          X := Settings.GetFloat(Path);
+          if X = 0 then Emit('0.0')
+          else
+          begin
+            { As in fpjson's float writer, Str retains precision and uses a dot. }
+            Str(X, Number);
+            if Number[1] = ' ' then Delete(Number, 1, 1);
+            Emit(Number);
+          end;
+        end;
+      cvBoolean: if Settings.GetBoolean(Path) then Emit('true') else Emit('false');
+      cvNull: Emit('null');
+    end;
+  end;
+
+begin
+  if Settings = nil then raise EConfigStateError.Create('Missing configuration');
+  Output := TMemoryStream.Create;
+  try
+    WriteNode('', cvObject);
+    SetString(Result, PAnsiChar(Output.Memory), Output.Size);
+  finally
+    Output.Free;
   end;
 end;
 

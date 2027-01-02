@@ -14,6 +14,7 @@ var
   Limits: TConfigLimits;
 begin
   CommonCases(@YAMLFile, Valid, 'private379: [');
+  MemoryCases(@YAMLText, @YAMLStream, 'YAML', Valid, 'private379: [');
   C := TConfig.Create;
   try
     C.SetDefault('server.host', 'local');
@@ -64,5 +65,5 @@ begin
   RejectLimited(Expansion, 2, 11);
   RejectLimited(Expansion, 3, 10);
   RejectLimited('x: [[[]]]', 1, 20);
-  Finish(31);
+  Finish(68);
 end.

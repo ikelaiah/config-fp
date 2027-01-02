@@ -4,37 +4,38 @@ unit Config.TOML;
 
 interface
 
-uses Config.Types, Config.Document;
+uses Classes, Config.Types, Config.Document;
 
 { Load one TOML file when AddSource is called. Optional skips only absent files. }
 function TOMLFile(const Path: string; Policy: TConfigFilePolicy = cfRequired): IConfigSource;
+
+{ Snapshot UTF-8 bytes now, parse on each AddSource. The caller owns Input. }
+function TOMLText(const Data: RawByteString): IConfigSource;
+function TOMLStream(Input: TStream; MaxBytes: Int64): IConfigSource;
 
 implementation
 
 uses Config.Files, TOML, TOML.Types;
 
 type
-  TTOMLSource = class(TInterfacedObject, IConfigSource)
-    Path: string;
-    Policy: TConfigFilePolicy;
-    function GetName: string;
+  TTOMLSource = class(TConfigInput, IConfigSource)
     function Load(const Limits: TConfigLimits;
       out Document: TConfigDocument): TConfigLoadResult;
   end;
 
 function TOMLFile(const Path: string; Policy: TConfigFilePolicy): IConfigSource;
-var
-  Source: TTOMLSource;
 begin
-  Source := TTOMLSource.Create;
-  Result := Source;
-  Source.Path := Path;
-  Source.Policy := Policy;
+  Result := TTOMLSource.CreateFile('TOML', Path, Policy);
 end;
 
-function TTOMLSource.GetName: string;
+function TOMLText(const Data: RawByteString): IConfigSource;
 begin
-  Result := 'TOML';
+  Result := TTOMLSource.CreateText('TOML', Data);
+end;
+
+function TOMLStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+begin
+  Result := TTOMLSource.CreateStream('TOML', Input, MaxBytes);
 end;
 
 procedure Convert(Container: TTOMLValue; Parent: TConfigNode);
@@ -90,9 +91,9 @@ var
   Root: TTOMLTable;
 begin
   Document := nil;
-  Result := ReadConfigFile(Path, Policy, Limits.MaxFileBytes, Data);
+  Result := ReadInput(Limits.MaxFileBytes, Data);
   if Result = clrSkipped then Exit;
-  Draft := TConfigDocument.Create(Limits, cskFile);
+  Draft := TConfigDocument.Create(Limits, InputKind);
   try
     try
       Root := ParseTOML(Data);

@@ -38,6 +38,10 @@ def all_inputs(folder):
     run([*args, "--build-all", "--no-write-project", "Consumer.lpi"], cwd=folder)
     if "All inputs available" not in run([folder / ("Consumer" + EXT)], cwd=folder):
         raise SystemExit("Full Lazarus package failed")
+    demo = folder / "examples/LazarusSettings"
+    run([*args, "--build-all", "--no-write-project", demo / "LazarusSettings.lpi"], cwd=folder)
+    if run([demo / ("LazarusSettings" + EXT)], cwd=demo).strip() != "Exported 43 bytes":
+        raise SystemExit("Unexpected LazarusSettings export")
 
 
 def check(edition, folder):
@@ -50,7 +54,8 @@ def check(edition, folder):
     if not (folder / "LICENSE").is_file():
         raise SystemExit("Missing license")
     if edition == "core":
-        for item in ["vendor", "adapters", "examples/Weather", PACKAGES / "config_fp_full.lpk"]:
+        for item in ["vendor", "adapters", "examples/Weather", "examples/LazarusSettings",
+                     PACKAGES / "config_fp_full.lpk"]:
             if (folder / item).exists():
                 raise SystemExit(f"Unexpected core content: {item}")
     else:
@@ -60,6 +65,7 @@ def check(edition, folder):
                 raise SystemExit(f"Incomplete parser: {name}")
         all_inputs(folder)
         example(folder, "Weather", "weather.city=Oslo (DotEnv)")
+    example(folder, "Startup", "Ready on localhost:9000")
     example(folder, "Basic", "Listening on localhost:9000")
     example(folder, "Deployment", "port=8080 source=default")
     print("PASS", path.name, flush=True)

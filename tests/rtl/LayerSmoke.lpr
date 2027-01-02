@@ -125,6 +125,9 @@ begin
         Check((Length(E.Paths) = 3) and (E.Paths[0] = 'missing') and
           (E.Paths[1] = 'server') and (E.Paths[2] = 'other'), 'ordered missing paths');
     end;
+    Keys := C.MissingKeys(['server', 'items[0]', 'extra']);
+    Check((Length(Keys) = 2) and (Keys[0] = 'server') and
+      (Keys[1] = 'items[0]'), 'null and missing index');
     C.RequireKeys(['extra', 'items']);
     try
       C.RequireKeys(['absent', 'server.host']);
@@ -266,7 +269,15 @@ begin
       except
         on EConfigStateError do Check(Closed, 'defaults stay closed');
       end;
-      C.AddSource(TLayer.Create('recovery'));
+      try
+        C.AddSource(TLayer.Create('recovery')).WithValue('a', 7)
+          .WithDefault('late', 8).WithValue('never', True);
+        Check(False, 'late chained default');
+      except
+        on EConfigStateError do
+          Check((C.GetInteger('a') = 7) and (C.SourceOf('a').Kind = cskOverride)
+            and not C.Contains('never'), 'failed chain stops after committed prefix');
+      end;
       C.SetValue('after', True);
       Check(C.GetBoolean('after'), 'guard cleared');
     finally
@@ -516,7 +527,7 @@ begin
   TestLimits;
   TestText('.');
   TestText(',');
-  if Checks <> 146 then
+  if Checks <> 149 then
   begin
     WriteLn(StdErr, 'Unexpected check count: ', Checks);
     ExitCode := 1;

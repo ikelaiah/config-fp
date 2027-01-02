@@ -205,10 +205,37 @@ begin
   end;
 end;
 
+procedure TestFluent;
+var
+  C: TConfig;
+  Missing: TConfigKeys;
 begin
+  C := TConfig.Create;
+  try
+    Check(C.WithDefault('x', 0).WithDefault('x', 2).WithDefault('flag', False)
+      .WithDefault('name', '').WithDefault('rate', 1.5) = C, 'same default target');
+    Check((C.GetInteger('x') = 0) and (C.GetFloat('rate') = 1.5) and
+      (Length(C.MissingKeys(['x','flag','name'])) = 0), 'zero false and empty present');
+    Check(Length(C.MissingKeys([])) = 0, 'empty request');
+    Missing := C.MissingKeys(['absent','x','absent']);
+    Check((Length(Missing) = 2) and (Missing[1] = 'absent'), 'repeated requests');
+    Missing[0] := 'changed';
+    Check(C.MissingKeys(['absent'])[0] = 'absent', 'independent result');
+    C.WithDefault('é', Int64(3));
+    Check(C.WithValue('flag', True).WithValue('name', 'new')
+      .WithValue('rate', 2.5).WithValue('é', High(Int64)) = C, 'same override target');
+    Check(C.GetBoolean('flag') and (C.GetString('name') = 'new') and
+      (C.GetFloat('rate') = 2.5) and (C.GetInteger('é') = High(Int64)), 'typed writes');
+  finally
+    C.Free;
+  end;
+end;
+
+begin
+  TestFluent;
   TestPaths;
   TestScalars;
-  if Checks <> 60 then
+  if Checks <> 67 then
   begin
     WriteLn(StdErr, 'Unexpected check count: ', Checks);
     ExitCode := 1;
