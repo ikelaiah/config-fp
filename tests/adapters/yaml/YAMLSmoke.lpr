@@ -65,5 +65,5 @@ begin
   RejectLimited(Expansion, 2, 11);
   RejectLimited(Expansion, 3, 10);
   RejectLimited('x: [[[]]]', 1, 20);
-  Finish(42);
+  Finish(68);
 end.

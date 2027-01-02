@@ -35,5 +35,5 @@ begin
   Reject('x=inf');
   Reject('x=nan');
   RejectLimited('x=[[1]]', 2, 20);
-  Finish(32);
+  Finish(38);
 end.

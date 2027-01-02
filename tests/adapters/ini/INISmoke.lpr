@@ -29,5 +29,5 @@ begin
   Reject('[s]'#10'a=1'#10'a=2');
   Reject('[s]'#10'a=1'#10'[s]'#10'b=1');
   Reject('[s]'#10'[missing=1');
-  Finish(31);
+  Finish(43);
 end.

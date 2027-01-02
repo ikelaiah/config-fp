@@ -173,5 +173,5 @@ begin
   Reject('{"x":"\uD800\u0061"}', EConfigSourceError);
   Reject('{"x":"\u12GG"}', EConfigSourceError);
   Reject(UTF8String('{"é":1,"\u00e9":2}'));
-  Finish(70);
+  Finish(100);
 end.

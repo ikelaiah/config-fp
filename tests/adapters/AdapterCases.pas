@@ -28,53 +28,63 @@ uses Config.Files{$ifdef unix}, BaseUnix{$endif};
 var
   Reader: TFactory;
 
+  TextReader: TTextFactory;
+  StreamReader: TStreamFactory;
+
+function Snapshot(const Payload: RawByteString): IConfigSource;
+var
+  InputStream: TMemoryStream;
+begin
+  InputStream := TMemoryStream.Create;
+  try
+    if Payload <> '' then InputStream.WriteBuffer(Payload[1], Length(Payload));
+    InputStream.Position := 0;
+    Result := StreamReader(InputStream, Length(Payload) + Ord(Payload = ''));
+  finally
+    InputStream.Free;
+  end;
+end;
+
+procedure ExpectFailure(Source: IConfigSource;
+  const Limits: TConfigLimits; ErrorClass: ExceptClass);
+var
+  C: TConfig;
+begin
+  C := TConfig.Create(Limits);
+  try
+    C.SetDefault('before', 42);
+    try
+      C.AddSource(Source);
+      Check(False, 'accepted invalid source');
+    except
+      on E: EConfigError do
+      begin
+        if (ErrorClass <> nil) and not E.InheritsFrom(ErrorClass) then raise;
+        Check((Pos('private379', E.Message + E.SourceName) = 0) and
+          (C.Count = 1) and (C.GetInteger('before') = 42) and
+          (C.SourceOf('before').Kind = cskDefault), 'safe failure and rollback');
+      end;
+    end;
+    C.SetDefault('before', 43);
+    C.SetDefault('after', 1);
+  finally
+    C.Free;
+  end;
+end;
+
+procedure ExpectMemoryFailure(const Bytes: RawByteString; const Limits: TConfigLimits;
+  ErrorClass: ExceptClass);
+begin
+  if not Assigned(TextReader) then Exit;
+  ExpectFailure(TextReader(Bytes), Limits, ErrorClass);
+  ExpectFailure(Snapshot(Bytes), Limits, ErrorClass);
+end;
+
 procedure MemoryCases(TextSource: TTextFactory; StreamSource: TStreamFactory;
   const FormatName: string; const Valid, Invalid: RawByteString);
 var
   Bytes: RawByteString;
   Text, Stream: IConfigSource;
-
-  function Snapshot(const Payload: RawByteString): IConfigSource;
-  var
-    InputStream: TMemoryStream;
-  begin
-    InputStream := TMemoryStream.Create;
-    try
-      if Payload <> '' then InputStream.WriteBuffer(Payload[1], Length(Payload));
-      InputStream.Position := 0;
-      Result := StreamSource(InputStream, Length(Payload) + Ord(Payload = ''));
-    finally
-      InputStream.Free;
-    end;
-  end;
-
-  procedure ExpectRollback(Source: IConfigSource; MaxBytes: Int64; ErrorClass: ExceptClass);
-  var
-    C: TConfig;
-    Limits: TConfigLimits;
-  begin
-    Limits := TConfigLimits.Default;
-    Limits.MaxFileBytes := MaxBytes;
-    C := TConfig.Create(Limits);
-    try
-      C.SetDefault('initial', 42);
-      try
-        C.AddSource(Source);
-        Check(False, 'invalid memory input');
-      except
-        on E: EConfigError do
-        begin
-          if not E.InheritsFrom(ErrorClass) then raise;
-          Check((Pos('private379', E.Message + E.SourceName) = 0) and
-            (C.Count = 1) and (C.GetInteger('initial') = 42) and
-            (C.SourceOf('initial').Kind = cskDefault), 'memory rollback');
-        end;
-      end;
-      C.SetDefault('after', 1);
-    finally
-      C.Free;
-    end;
-  end;
 
   function EmptyResult(Source: IConfigSource): string;
   var
@@ -116,11 +126,18 @@ var
       finally
         C.Free;
       end;
-      if I = 1 then ExpectRollback(Source, Limits.MaxFileBytes - 1, EConfigLimitError);
+      if I = 1 then
+      begin
+        Dec(Limits.MaxFileBytes);
+        ExpectFailure(Source, Limits, EConfigLimitError);
+        Inc(Limits.MaxFileBytes);
+      end;
     end;
   end;
 
 begin
+  TextReader := TextSource;
+  StreamReader := StreamSource;
   SaveBytes('empty.cfg', '');
   Bytes := EmptyResult(Reader('empty.cfg', cfRequired));
   Check((Bytes <> 'skipped') and (EmptyResult(TextSource('')) = Bytes) and
@@ -131,42 +148,15 @@ begin
   Bytes[4] := #0;
   RepeatLoad(Text, ' text');
   RepeatLoad(Stream, ' stream');
-  ExpectRollback(TextSource(Invalid), 1024, EConfigSourceError);
-  ExpectRollback(Snapshot(Invalid), 1024, EConfigSourceError);
-  ExpectRollback(TextSource(#$FF), 1024, EConfigSourceError);
-  ExpectRollback(Snapshot(#$FF), 1024, EConfigSourceError);
-end;
-
-procedure ExpectFailure(const Path: string; Policy: TConfigFilePolicy;
-  const Limits: TConfigLimits; ErrorClass: ExceptClass);
-var
-  C: TConfig;
-begin
-  C := TConfig.Create(Limits);
-  try
-    C.SetDefault('before', 42);
-    try
-      C.AddSource(Reader(Path, Policy));
-      Check(False, 'accepted invalid source');
-    except
-      on E: EConfigError do
-      begin
-        if (ErrorClass <> nil) and not E.InheritsFrom(ErrorClass) then raise;
-        Check((Pos('private379', E.Message + E.SourceName) = 0) and
-          (C.Count = 1) and (C.GetInteger('before') = 42) and
-          (C.SourceOf('before').Kind = cskDefault), 'safe failure and rollback');
-      end;
-    end;
-    C.SetDefault('before', 43);
-  finally
-    C.Free;
-  end;
+  ExpectMemoryFailure(Invalid, TConfigLimits.Default, EConfigSourceError);
+  ExpectMemoryFailure(#$FF, TConfigLimits.Default, EConfigSourceError);
 end;
 
 procedure Reject(const Bytes: RawByteString; ErrorClass: ExceptClass);
 begin
   SaveBytes(Input, Bytes);
-  ExpectFailure(Input, cfOptional, TConfigLimits.Default, ErrorClass);
+  ExpectFailure(Reader(Input, cfOptional), TConfigLimits.Default, ErrorClass);
+  ExpectMemoryFailure(Bytes, TConfigLimits.Default, ErrorClass);
 end;
 
 procedure RejectLimited(const Bytes: RawByteString; Depth, Nodes: Integer);
@@ -177,7 +167,8 @@ begin
   Limits.MaxDepth := Depth;
   Limits.MaxNodes := Nodes;
   SaveBytes(Input, Bytes);
-  ExpectFailure(Input, cfRequired, Limits, EConfigLimitError);
+  ExpectFailure(Reader(Input, cfRequired), Limits, EConfigLimitError);
+  ExpectMemoryFailure(Bytes, Limits, EConfigLimitError);
 end;
 
 procedure CommonCases(Factory: TFactory; const Valid, Invalid: RawByteString);
@@ -189,9 +180,11 @@ var
   {$ifdef windows}Lock: TFileStream;{$endif}
 begin
   Reader := Factory;
+  TextReader := nil;
+  StreamReader := nil;
   Limits := TConfigLimits.Default;
-  ExpectFailure('absent.cfg', cfRequired, Limits, EConfigSourceError);
-  ExpectFailure('.', cfOptional, Limits, EConfigSourceError);
+  ExpectFailure(Reader('absent.cfg', cfRequired), Limits, EConfigSourceError);
+  ExpectFailure(Reader('.', cfOptional), Limits, EConfigSourceError);
   C := TConfig.Create;
   try
     C.AddSource(Reader('absent.cfg', cfOptional));
@@ -201,23 +194,23 @@ begin
     Reject(Invalid, EConfigSourceError);
     SaveBytes(Input, Valid);
     Limits.MaxFileBytes := Length(Valid) - 1;
-    ExpectFailure(Input, cfOptional, Limits, EConfigLimitError);
+    ExpectFailure(Reader(Input, cfOptional), Limits, EConfigLimitError);
     Limits.MaxFileBytes := Length(Valid);
     {$ifdef windows}
     Lock := TFileStream.Create(Input, fmOpenRead or fmShareExclusive);
     try
-      ExpectFailure(Input, cfOptional, Limits, EConfigSourceError);
+      ExpectFailure(Reader(Input, cfOptional), Limits, EConfigSourceError);
     finally
       Lock.Free;
     end;
     {$else}
     if fpGetEUid = 0 then
-      ExpectFailure('/dev/null', cfOptional, Limits, EConfigSourceError)
+      ExpectFailure(Reader('/dev/null', cfOptional), Limits, EConfigSourceError)
     else
     begin
       if fpChmod(Input, 0) <> 0 then RaiseLastOSError;
       try
-        ExpectFailure(Input, cfOptional, Limits, EConfigSourceError);
+        ExpectFailure(Reader(Input, cfOptional), Limits, EConfigSourceError);
       finally
         if fpChmod(Input, &600) <> 0 then RaiseLastOSError;
       end;
