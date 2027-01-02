@@ -34,7 +34,7 @@ Both inputs split at the first assignment equals sign and preserve spaces, subse
 - **JSON** uses FPC 3.2.2 fpjson, jsonscanner and jsonparser in strict mode. Supply one object. No comments, trailing data, trailing commas or duplicate members. Integer lexemes must fit Int64 before FPC can fall back to a float. Fractions and exponents must be finite. The reader bounds collection nesting during parsing. Node budgets apply during conversion.
 - **TOML** uses [toml-fp 1.2.0](https://github.com/ikelaiah/toml-fp/tree/v1.2.0). Ordered tables, arrays, arrays of tables, quoted keys and typed scalars are copied. The four temporal kinds become canonical strings retaining offsets. Infinity and NaN fail. The parser builds its tree before config-fp applies node and depth limits.
 - **YAML** uses [yaml-fp 1.1.5](https://github.com/ikelaiah/yaml-fp/tree/v1.1.5), Core schema, one mapping document, unique string keys and no implicit merge handling. Use quoted `"<<"` for a literal key. Plain merge directives, complex or non-string keys and unsupported explicit tags fail. Explicit `!!str` is supported. The parser enforces input and collection depth. Conversion rejects ancestor cycles and counts each alias expansion independently against depth and node budgets. References to the same anchor in separate branches are allowed.
-- **Dotenv** uses [dotenv-fp 1.4.0](https://github.com/ikelaiah/dotenv-fp/tree/v1.4.0). The third argument is a prefix, empty by default. It uses the environment name grammar. Only loaded pairs contribute, with interpolation disabled and file values independent of the process. Exact repeated names collapse to the last upstream value. Distinct names that normalize to one key fail. Strict `LoadRequired` reopens the path. Size and UTF-8 checks are preflight only. A changed file can differ from the checked bytes and a failed reopen is an error. Use a trusted, stable path.
+- **Dotenv** uses [dotenv-fp 1.9.0](https://github.com/ikelaiah/dotenv-fp/tree/v1.9.0). The third argument is a prefix, empty by default. It uses the environment name grammar. Only loaded pairs contribute, with interpolation disabled and file values independent of the process. Exact repeated names collapse to the last upstream value. Distinct names that normalize to one key fail. Strict `LoadRequired` reopens the path. Size and UTF-8 checks are preflight only. A changed file can differ from the checked bytes and a failed reopen is an error. Use a trusted, stable path.
 
 All structured formats preserve quoted strings. Every reader builds an independent configuration document. Parser allocations can occur before the document limits take effect. The byte, depth and node limits do not bound total process memory. The listed parser versions are the tested versions. Earlier releases are unverified. Full includes each parser’s license in its own directory under `vendor/`.
 
@@ -51,7 +51,7 @@ For a Git checkout instead, start with an empty `build` directory and fetch only
 
 ```sh
 git clone --depth 1 --branch v1.2.0 https://github.com/ikelaiah/toml-fp.git ../toml-fp
-git clone --depth 1 --branch v1.4.0 https://github.com/ikelaiah/dotenv-fp.git ../dotenv-fp
+git clone --depth 1 --branch v1.9.0 https://github.com/ikelaiah/dotenv-fp.git ../dotenv-fp
 fpc -B -Fusrc -Fusources/shared -Fusources/rtl -Fuadapters/toml -Fuadapters/dotenv -Fu../toml-fp/src -Fu../dotenv-fp/src -FUbuild -FEbuild examples/Weather/Weather.lpr
 ```
 

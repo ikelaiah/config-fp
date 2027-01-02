@@ -78,7 +78,7 @@ These versions apply to the current checkout. The published v1.1.0 Full ZIP incl
 | `Config.JSON` | FPC fpjson and jsonparser |
 | `Config.TOML` | toml-fp 1.2.0 |
 | `Config.YAML` | yaml-fp 1.1.5 |
-| `Config.DotEnv` | dotenv-fp 1.4.0 |
+| `Config.DotEnv` | dotenv-fp 1.9.0 |
 
 See [adapter setup and limits](docs/Adapters.md) for the exact unit paths, tested releases, independent Lazarus runtime packages and the [offline Weather example](https://github.com/ikelaiah/config-fp/blob/main/examples/Weather/Weather.lpr). The core ZIP omits all file adapters.
 
