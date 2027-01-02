@@ -74,6 +74,8 @@ type
     function KindOf(const Path: UTF8String): TConfigValueKind;
     function IsNull(const Path: UTF8String): Boolean;
     function SourceOf(const Path: UTF8String): TConfigOrigin;
+    { Collect absent and null paths without raising for absence. }
+    function MissingKeys(const Paths: array of UTF8String): TConfigKeys;
     { Report all missing or null paths, preserving request order. }
     procedure RequireKeys(const Paths: array of UTF8String);
     destructor Destroy; override;
@@ -89,6 +91,16 @@ type
     procedure SetValue(const Path: UTF8String; Value: Int64); overload;
     procedure SetValue(const Path: UTF8String; Value: Boolean); overload;
     procedure SetValue(const Path: UTF8String; Value: Double); overload;
+
+    { Immediate writes returning Self. Each successful step commits separately. }
+    function WithDefault(const Path: UTF8String; const Value: string): TConfig; overload;
+    function WithDefault(const Path: UTF8String; Value: Int64): TConfig; overload;
+    function WithDefault(const Path: UTF8String; Value: Boolean): TConfig; overload;
+    function WithDefault(const Path: UTF8String; Value: Double): TConfig; overload;
+    function WithValue(const Path: UTF8String; const Value: string): TConfig; overload;
+    function WithValue(const Path: UTF8String; Value: Int64): TConfig; overload;
+    function WithValue(const Path: UTF8String; Value: Boolean): TConfig; overload;
+    function WithValue(const Path: UTF8String; Value: Double): TConfig; overload;
 
     { Fallbacks handle absence only. TryGet also handles type mismatches and
       clears its output on False. Invalid paths always raise. }
@@ -213,23 +225,78 @@ begin
   Result := FDocument.SourceOf(Path);
 end;
 
-procedure TConfig.RequireKeys(const Paths: array of UTF8String);
+function TConfig.WithDefault(const Path: UTF8String; const Value: string): TConfig;
+begin
+  SetDefault(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithDefault(const Path: UTF8String; Value: Int64): TConfig;
+begin
+  SetDefault(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithDefault(const Path: UTF8String; Value: Boolean): TConfig;
+begin
+  SetDefault(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithDefault(const Path: UTF8String; Value: Double): TConfig;
+begin
+  SetDefault(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithValue(const Path: UTF8String; const Value: string): TConfig;
+begin
+  SetValue(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithValue(const Path: UTF8String; Value: Int64): TConfig;
+begin
+  SetValue(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithValue(const Path: UTF8String; Value: Boolean): TConfig;
+begin
+  SetValue(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.WithValue(const Path: UTF8String; Value: Double): TConfig;
+begin
+  SetValue(Path, Value);
+  Result := Self;
+end;
+
+function TConfig.MissingKeys(const Paths: array of UTF8String): TConfigKeys;
 var
-  Missing: TConfigKeys;
   N: SizeInt;
   Path: UTF8String;
 begin
-  SetLength(Missing, Length(Paths));
+  Result := nil;
+  SetLength(Result, Length(Paths));
   N := 0;
   for Path in Paths do
     if not Contains(Path) or IsNull(Path) then
     begin
-      Missing[N] := Path;
+      Result[N] := Path;
       Inc(N);
     end;
-  if N = 0 then Exit;
-  SetLength(Missing, N);
-  raise EConfigValidationError.CreateMissing(Missing);
+  SetLength(Result, N);
+end;
+
+procedure TConfig.RequireKeys(const Paths: array of UTF8String);
+var
+  Missing: TConfigKeys;
+begin
+  Missing := MissingKeys(Paths);
+  if Length(Missing) > 0 then
+    raise EConfigValidationError.CreateMissing(Missing);
 end;
 
 procedure TConfig.WriteValue(const Path: UTF8String; const Value: TConfigValue;

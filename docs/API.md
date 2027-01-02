@@ -36,3 +36,17 @@ Cleared outputs are empty string, zero or false. A path is validated in full bef
 Pass a modified `TConfigLimits.Default` to `TConfig.Create(Limits)`. Positive defaults are 8 MiB per file, 64 levels and 100,000 nodes. Count the root once at depth zero. Each scalar, null, object, array and expanded alias occurrence counts. Keys and origin records do not. Construction and merged results are checked separately. See [parser limits](Adapters.md) for allocations made before conversion.
 
 Catch `EConfigError` for expected configuration errors. Specific classes include `EConfigPathError`, `EConfigMissingError`, `EConfigTypeError`, `EConfigConversionError`, `EConfigDuplicateError`, `EConfigStateError`, `EConfigValidationError`, `EConfigLimitError` and `EConfigSourceError`. Source errors have `Failure` (`cfIO` or `cfSyntax`), `NativeCode`, `Line` and `Column` where available. Zero denotes unavailable detail. Type errors can carry `Path`, `ExpectedKind`, `ActualKind` and `Location`. Built-in readers omit values, raw arguments and parser snippets from error messages. Treat path names and custom source diagnostics as application data.
+
+## Troubleshooting startup failures
+
+Handle configuration errors at the application boundary. Display only paths and labels you know are safe. Avoid logging input, parser snippets or a complete exported configuration.
+
+| Symptom | Check |
+| --- | --- |
+| Missing key or validation failure | Check spelling, case and layer order. A required key may be null. A getter fallback only covers absence. |
+| Invalid path | Escape literal dots, brackets and backslashes. Use zero-based indexes for reads and object keys for writes. |
+| Conversion failure | Check the spelling of a text value. Handle `EConfigConversionError` before its parent `EConfigTypeError`. |
+| Wrong type | Check the value and its parents. A quoted number from JSON stays a string. |
+| State error | Set defaults before overrides or successful loads. Pass a real source and avoid modifying the target from a source callback. |
+| Limit exceeded | Check byte size, nesting and total nodes, including the merged result. Review input before increasing limits. |
+| Source failure | For `cfIO`, check permissions, the path or the stream reader. For `cfSyntax`, check UTF-8 and format syntax at the reported location when available. |
