@@ -118,7 +118,7 @@ jobs:
 
       - name: Verify checksums and build extracted ZIP consumers
         if: matrix.suite == 'combined'
-        run: python -B tests/ci/check_dist.py
+        run: python -B tests/ci/check_dist.py --deps .deps
 
       - name: Measure the release build
         if: matrix.suite == 'core'

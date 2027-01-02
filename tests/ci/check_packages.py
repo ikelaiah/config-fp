@@ -36,10 +36,30 @@ def project(folder, group):
         source = (ROOT / "examples" / example / (example + ".lpr")).read_text()
     elif group == "full":
         source = """program Consumer;
-uses Config, Config.Environment, Config.CommandLine, Config.INI, Config.JSON,
+{$mode objfpc}{$H+}
+uses Classes, Config, Config.Environment, Config.CommandLine, Config.INI, Config.JSON,
      Config.TOML, Config.YAML, Config.DotEnv;
+var
+  Settings: TConfig;
+  Input: TStringStream;
+  Source: IConfigSource;
 begin
-  WriteLn('All inputs available');
+  Settings := TConfig.Create;
+  try
+    Settings.AddSource(DotEnvText('APP_DB__PORT=5432', 'APP_'));
+    Input := TStringStream.Create('APP_DB__HOST=localhost');
+    try
+      Source := DotEnvStream(Input, 4096, 'APP_');
+    finally
+      Input.Free;
+    end;
+    Settings.AddSource(Source);
+    if (Settings.GetInteger('db.port') <> 5432) or
+       (Settings.GetString('db.host') <> 'localhost') then Halt(1);
+    WriteLn('All inputs available');
+  finally
+    Settings.Free;
+  end;
 end.
 """
     elif group == "shared":

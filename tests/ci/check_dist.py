@@ -1,5 +1,6 @@
 """Test the actual ZIP downloads in clean directories outside the checkout."""
 
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ import tempfile
 from zipfile import ZipFile
 
 from check_core import ROOT, run
-from check_files import PINS
+from check_files import PINS, dependency
 from check_packages import PACKAGES, project
 
 DIST = ROOT / "build/dist"
@@ -44,7 +45,7 @@ def all_inputs(folder):
         raise SystemExit("Unexpected LazarusSettings export")
 
 
-def check(edition, folder):
+def check(edition, folder, deps):
     path = DIST / f"config-fp-{edition}.zip"
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
     if f"{checksum}  {path.name}" not in (DIST / "SHA256SUMS").read_text().splitlines():
@@ -63,6 +64,14 @@ def check(edition, folder):
             parser = folder / "vendor" / (name + "-fp")
             if not any(parser.glob("LICENSE*")) or not (parser / PACKAGES / (name + "_fp.lpk")).is_file():
                 raise SystemExit(f"Incomplete parser: {name}")
+            if deps:
+                pinned = dependency(deps, name)
+                for source in [*pinned.glob("LICENSE*"), *pinned.glob("src/*.pas"),
+                               pinned / PACKAGES / (name + "_fp.lpk")]:
+                    bundled = parser / source.relative_to(pinned)
+                    # Git checkouts may use CRLF on the Windows runner.
+                    if source.read_text(encoding="utf-8") != bundled.read_text(encoding="utf-8"):
+                        raise SystemExit(f"Bundled file differs from pinned checkout: {bundled}")
         all_inputs(folder)
         example(folder, "Weather", "weather.city=Oslo (DotEnv)")
     example(folder, "Startup", "Ready on localhost:9000")
@@ -72,6 +81,9 @@ def check(edition, folder):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--deps", type=Path, help="Compare Full with pinned parser checkouts")
+    args = parser.parse_args()
     for edition in ("core", "full"):
         with tempfile.TemporaryDirectory(prefix="config fp ") as tmp:
-            check(edition, Path(tmp).resolve())
+            check(edition, Path(tmp).resolve(), args.deps)
