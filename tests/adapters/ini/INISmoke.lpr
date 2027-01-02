@@ -11,6 +11,7 @@ var
   C: TConfig;
 begin
   CommonCases(@INIFile, Valid, '[server]'#10'private379');
+  MemoryCases(@INIText, @INIStream, 'INI', Valid, '[server]'#10'private379');
   C := TConfig.Create;
   try
     C.AddSource(INIFile(Input));
@@ -28,5 +29,5 @@ begin
   Reject('[s]'#10'a=1'#10'a=2');
   Reject('[s]'#10'a=1'#10'[s]'#10'b=1');
   Reject('[s]'#10'[missing=1');
-  Finish(20);
+  Finish(31);
 end.

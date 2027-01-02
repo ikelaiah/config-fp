@@ -4,37 +4,38 @@ unit Config.INI;
 
 interface
 
-uses Config.Types, Config.Document;
+uses Classes, Config.Types, Config.Document;
 
 { Load one INI file when AddSource is called. Optional skips only absent files. }
 function INIFile(const Path: string; Policy: TConfigFilePolicy = cfRequired): IConfigSource;
 
+{ Snapshot UTF-8 bytes now, parse on each AddSource. The caller owns Input. }
+function INIText(const Data: RawByteString): IConfigSource;
+function INIStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+
 implementation
 
-uses Config.Files, Classes, SysUtils, IniFiles;
+uses Config.Files, SysUtils, IniFiles;
 
 type
-  TINISource = class(TInterfacedObject, IConfigSource)
-    Path: string;
-    Policy: TConfigFilePolicy;
-    function GetName: string;
+  TINISource = class(TConfigInput, IConfigSource)
     function Load(const Limits: TConfigLimits;
       out Document: TConfigDocument): TConfigLoadResult;
   end;
 
 function INIFile(const Path: string; Policy: TConfigFilePolicy): IConfigSource;
-var
-  Source: TINISource;
 begin
-  Source := TINISource.Create;
-  Result := Source;
-  Source.Path := Path;
-  Source.Policy := Policy;
+  Result := TINISource.CreateFile('INI', Path, Policy);
 end;
 
-function TINISource.GetName: string;
+function INIText(const Data: RawByteString): IConfigSource;
 begin
-  Result := 'INI';
+  Result := TINISource.CreateText('INI', Data);
+end;
+
+function INIStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+begin
+  Result := TINISource.CreateStream('INI', Input, MaxBytes);
 end;
 
 procedure ReadSections(const Data: RawByteString; Draft: TConfigDocument);
@@ -102,9 +103,9 @@ var
   Data: RawByteString;
 begin
   Document := nil;
-  Result := ReadConfigFile(Path, Policy, Limits.MaxFileBytes, Data);
+  Result := ReadInput(Limits.MaxFileBytes, Data);
   if Result = clrSkipped then Exit;
-  Draft := TConfigDocument.Create(Limits, cskFile);
+  Draft := TConfigDocument.Create(Limits, InputKind);
   try
     try
       ReadSections(Data, Draft);

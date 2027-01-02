@@ -4,37 +4,38 @@ unit Config.YAML;
 
 interface
 
-uses Config.Types, Config.Document;
+uses Classes, Config.Types, Config.Document;
 
 { Load one YAML file when AddSource is called. Optional skips only absent files. }
 function YAMLFile(const Path: string; Policy: TConfigFilePolicy = cfRequired): IConfigSource;
 
+{ Snapshot UTF-8 bytes now, parse on each AddSource. The caller owns Input. }
+function YAMLText(const Data: RawByteString): IConfigSource;
+function YAMLStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+
 implementation
 
-uses Config.Files, Classes, SysUtils, YAML, YAML.Types;
+uses Config.Files, SysUtils, YAML, YAML.Types;
 
 type
-  TYAMLSource = class(TInterfacedObject, IConfigSource)
-    Path: string;
-    Policy: TConfigFilePolicy;
-    function GetName: string;
+  TYAMLSource = class(TConfigInput, IConfigSource)
     function Load(const Limits: TConfigLimits;
       out Document: TConfigDocument): TConfigLoadResult;
   end;
 
 function YAMLFile(const Path: string; Policy: TConfigFilePolicy): IConfigSource;
-var
-  Source: TYAMLSource;
 begin
-  Source := TYAMLSource.Create;
-  Result := Source;
-  Source.Path := Path;
-  Source.Policy := Policy;
+  Result := TYAMLSource.CreateFile('YAML', Path, Policy);
 end;
 
-function TYAMLSource.GetName: string;
+function YAMLText(const Data: RawByteString): IConfigSource;
 begin
-  Result := 'YAML';
+  Result := TYAMLSource.CreateText('YAML', Data);
+end;
+
+function YAMLStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+begin
+  Result := TYAMLSource.CreateStream('YAML', Input, MaxBytes);
 end;
 
 procedure ValidateTag(Node: TYAMLNode);
@@ -128,9 +129,9 @@ var
   Active: TFPList;
 begin
   Document := nil;
-  Result := ReadConfigFile(Path, Policy, Limits.MaxFileBytes, Data);
+  Result := ReadInput(Limits.MaxFileBytes, Data);
   if Result = clrSkipped then Exit;
-  Draft := TConfigDocument.Create(Limits, cskFile);
+  Draft := TConfigDocument.Create(Limits, InputKind);
   try
     try
       Options := DefaultYAMLParseOptions;

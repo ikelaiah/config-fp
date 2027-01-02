@@ -4,7 +4,7 @@ unit AdapterCases;
 
 interface
 
-uses SysUtils, Config, FileCases;
+uses Classes, SysUtils, Config, FileCases;
 
 const
   Input = 'input.cfg';
@@ -12,16 +12,130 @@ const
 type
   TFactory = function(const Path: string; Policy: TConfigFilePolicy): IConfigSource;
 
+  TTextFactory = function(const Data: RawByteString): IConfigSource;
+  TStreamFactory = function(Input: TStream; MaxBytes: Int64): IConfigSource;
+
+procedure MemoryCases(TextSource: TTextFactory; StreamSource: TStreamFactory;
+  const FormatName: string; const Valid, Invalid: RawByteString);
 procedure CommonCases(Factory: TFactory; const Valid, Invalid: RawByteString);
 procedure Reject(const Bytes: RawByteString; ErrorClass: ExceptClass = nil);
 procedure RejectLimited(const Bytes: RawByteString; Depth, Nodes: Integer);
 
 implementation
 
-uses Classes, Config.Files{$ifdef unix}, BaseUnix{$endif};
+uses Config.Files{$ifdef unix}, BaseUnix{$endif};
 
 var
   Reader: TFactory;
+
+procedure MemoryCases(TextSource: TTextFactory; StreamSource: TStreamFactory;
+  const FormatName: string; const Valid, Invalid: RawByteString);
+var
+  Bytes: RawByteString;
+  Text, Stream: IConfigSource;
+
+  function Snapshot(const Payload: RawByteString): IConfigSource;
+  var
+    InputStream: TMemoryStream;
+  begin
+    InputStream := TMemoryStream.Create;
+    try
+      if Payload <> '' then InputStream.WriteBuffer(Payload[1], Length(Payload));
+      InputStream.Position := 0;
+      Result := StreamSource(InputStream, Length(Payload) + Ord(Payload = ''));
+    finally
+      InputStream.Free;
+    end;
+  end;
+
+  procedure ExpectRollback(Source: IConfigSource; MaxBytes: Int64; ErrorClass: ExceptClass);
+  var
+    C: TConfig;
+    Limits: TConfigLimits;
+  begin
+    Limits := TConfigLimits.Default;
+    Limits.MaxFileBytes := MaxBytes;
+    C := TConfig.Create(Limits);
+    try
+      C.SetDefault('initial', 42);
+      try
+        C.AddSource(Source);
+        Check(False, 'invalid memory input');
+      except
+        on E: EConfigError do
+        begin
+          if not E.InheritsFrom(ErrorClass) then raise;
+          Check((Pos('private379', E.Message + E.SourceName) = 0) and
+            (C.Count = 1) and (C.GetInteger('initial') = 42) and
+            (C.SourceOf('initial').Kind = cskDefault), 'memory rollback');
+        end;
+      end;
+      C.SetDefault('after', 1);
+    finally
+      C.Free;
+    end;
+  end;
+
+  function EmptyResult(Source: IConfigSource): string;
+  var
+    C: TConfig;
+  begin
+    C := TConfig.Create;
+    try
+      try
+        C.AddSource(Source);
+        if C.Count <> 0 then raise Exception.Create('unexpected empty payload content');
+        C.SetDefault('late', 1);
+        Result := 'skipped';
+      except
+        on EConfigStateError do Result := 'loaded';
+        on E: EConfigError do Result := E.ClassName;
+      end;
+    finally
+      C.Free;
+    end;
+  end;
+
+  procedure RepeatLoad(Source: IConfigSource; const LabelText: string);
+  var
+    C: TConfig;
+    Limits: TConfigLimits;
+    I: Integer;
+    Origin: TConfigOrigin;
+  begin
+    Limits := TConfigLimits.Default;
+    Limits.MaxFileBytes := Length(Valid) + 3;
+    for I := 1 to 2 do
+    begin
+      C := TConfig.Create(Limits);
+      try
+        C.AddSource(Source);
+        Origin := C.SourceOf('server.port');
+        Check((C.GetInteger('server.port') = 8000) and (Origin.Kind = cskCustom)
+          and (Origin.LabelText = FormatName + LabelText), 'reusable source and origin');
+      finally
+        C.Free;
+      end;
+      if I = 1 then ExpectRollback(Source, Limits.MaxFileBytes - 1, EConfigLimitError);
+    end;
+  end;
+
+begin
+  SaveBytes('empty.cfg', '');
+  Bytes := EmptyResult(Reader('empty.cfg', cfRequired));
+  Check((Bytes <> 'skipped') and (EmptyResult(TextSource('')) = Bytes) and
+    (EmptyResult(Snapshot('')) = Bytes), 'empty memory and file grammar');
+  Bytes := #$EF#$BB#$BF + Valid;
+  Text := TextSource(Bytes);
+  Stream := Snapshot(Bytes);
+  Bytes[4] := #0;
+  RepeatLoad(Text, ' text');
+  RepeatLoad(Stream, ' stream');
+  ExpectRollback(TextSource(Invalid), 1024, EConfigSourceError);
+  ExpectRollback(Snapshot(Invalid), 1024, EConfigSourceError);
+  ExpectRollback(TextSource(#$FF), 1024, EConfigSourceError);
+  ExpectRollback(Snapshot(#$FF), 1024, EConfigSourceError);
+end;
 
 procedure ExpectFailure(const Path: string; Policy: TConfigFilePolicy;
   const Limits: TConfigLimits; ErrorClass: ExceptClass);

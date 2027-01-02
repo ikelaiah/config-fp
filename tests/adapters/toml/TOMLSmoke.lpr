@@ -15,6 +15,7 @@ var
   N: Int64;
 begin
   CommonCases(@TOMLFile, Valid, 'private379 = [');
+  MemoryCases(@TOMLText, @TOMLStream, 'TOML', Valid, 'private379 = [');
   C := TConfig.Create;
   try
     C.AddSource(TOMLFile(Input));
@@ -34,5 +35,5 @@ begin
   Reject('x=inf');
   Reject('x=nan');
   RejectLimited('x=[[1]]', 2, 20);
-  Finish(21);
+  Finish(32);
 end.

@@ -4,37 +4,38 @@ unit Config.JSON;
 
 interface
 
-uses Config.Types, Config.Document;
+uses Classes, Config.Types, Config.Document;
 
 { Load one JSON file when AddSource is called. Optional skips only absent files. }
 function JSONFile(const Path: string; Policy: TConfigFilePolicy = cfRequired): IConfigSource;
 
+{ Snapshot UTF-8 bytes now, parse on each AddSource. The caller owns Input. }
+function JSONText(const Data: RawByteString): IConfigSource;
+function JSONStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+
 implementation
 
-uses Config.Files, SysUtils, Classes, fpjson, jsonscanner, jsonparser;
+uses Config.Files, SysUtils, fpjson, jsonscanner, jsonparser;
 
 type
-  TJSONSource = class(TInterfacedObject, IConfigSource)
-    Path: string;
-    Policy: TConfigFilePolicy;
-    function GetName: string;
+  TJSONSource = class(TConfigInput, IConfigSource)
     function Load(const Limits: TConfigLimits;
       out Document: TConfigDocument): TConfigLoadResult;
   end;
 
 function JSONFile(const Path: string; Policy: TConfigFilePolicy): IConfigSource;
-var
-  Source: TJSONSource;
 begin
-  Source := TJSONSource.Create;
-  Result := Source;
-  Source.Path := Path;
-  Source.Policy := Policy;
+  Result := TJSONSource.CreateFile('JSON', Path, Policy);
 end;
 
-function TJSONSource.GetName: string;
+function JSONText(const Data: RawByteString): IConfigSource;
 begin
-  Result := 'JSON';
+  Result := TJSONSource.CreateText('JSON', Data);
+end;
+
+function JSONStream(Input: TStream; MaxBytes: Int64): IConfigSource;
+begin
+  Result := TJSONSource.CreateStream('JSON', Input, MaxBytes);
 end;
 
 type
@@ -212,9 +213,9 @@ var
   Root: TJSONData;
 begin
   Document := nil;
-  Result := ReadConfigFile(Path, Policy, Limits.MaxFileBytes, Data);
+  Result := ReadInput(Limits.MaxFileBytes, Data);
   if Result = clrSkipped then Exit;
-  Draft := TConfigDocument.Create(Limits, cskFile);
+  Draft := TConfigDocument.Create(Limits, InputKind);
   try
     try
       if Pos(#0, Data) <> 0 then raise EConfigSourceError.CreateFailure(cfSyntax);

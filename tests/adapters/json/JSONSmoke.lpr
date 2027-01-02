@@ -47,6 +47,7 @@ var
   N: Int64;
 begin
   CommonCases(@JSONFile, Valid, '{"private379":}');
+  MemoryCases(@JSONText, @JSONStream, 'JSON', Valid, '{"private379":}');
   C := TConfig.Create;
   try
     C.AddSource(JSONFile(Input));
@@ -78,5 +79,5 @@ begin
   Reject('{"x":"\uD800\u0061"}', EConfigSourceError);
   Reject('{"x":"\u12GG"}', EConfigSourceError);
   Reject(UTF8String('{"é":1,"\u00e9":2}'));
-  Finish(34);
+  Finish(45);
 end.
