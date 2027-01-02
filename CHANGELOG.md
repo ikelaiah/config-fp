@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+**[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-full.zip)** for all adapters and bundled parsers. Choose [config-fp-core.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.2.0/config-fp-core.zip) for defaults, overrides, environment variables and command-line arguments using only the RTL. Both target FPC 3.2.2.
+
+- Chain typed writes with `WithDefault` and `WithValue`. Use `MissingKeys` to collect absent and null settings before startup. Existing procedural calls still work.
+- Load INI, JSON, TOML, YAML and dotenv from UTF-8 text or bounded streams. The caller owns the stream and can free it immediately after creating the source. Zero bytes read means EOF.
+- Use `DotEnvText` and `DotEnvStream` for strict validation before prefix filtering. Manual builds of `Config.DotEnv` need dotenv-fp v1.4.0 or a compatible later version. Full includes v1.4.0. For compatibility, `DotEnvFile` still reopens the file after preflight and can accept embedded NULs. Use a stable file or supply checked bytes.
+- Export merged settings with `ConfigToJSON`. Text becomes JSON strings. Output omits origins and includes secrets without redaction. The JSON reader also preserves escaped NULs.
+- Try the Startup example in either ZIP or the LazarusSettings console project in Full. GitHub's automatic source archives omit bundled parsers.
+
 ## 1.1.0
 
 **[Download config-fp-full.zip](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-full.zip)** for all inputs. The [core ZIP](https://github.com/ikelaiah/config-fp/releases/download/v1.1.0/config-fp-core.zip) includes defaults, overrides, environment and command-line support using only the RTL.

@@ -94,13 +94,51 @@ Use development sources or a Full archive built from them. These additions use t
 | JSON | `JSONFile` | `JSONText` | `JSONStream` | `ConfigToJSON` |
 | TOML | `TOMLFile` | `TOMLText` | `TOMLStream` | No |
 | YAML | `YAMLFile` | `YAMLText` | `YAMLStream` | No |
-| Dotenv | `DotEnvFile` | No | No | No |
+| Dotenv | `DotEnvFile` | `DotEnvText` | `DotEnvStream` | No |
 
 Each text factory copies `const Data: RawByteString` containing UTF-8 bytes. Each stream factory takes `Input: TStream; MaxBytes: Int64` and snapshots bytes from the current cursor immediately. Choose a positive cap, usually `Limits.MaxFileBytes`. A nil stream raises `EConfigStateError`. A nonpositive cap or excess input raises `EConfigLimitError`. The factory may consume one byte beyond the cap to detect overflow. It never seeks, closes or retains the stream. The cursor may advance even on failure.
 
 Short positive reads continue. Zero means EOF. Invalid read counts and stream I/O exceptions produce `EConfigSourceError` with `cfIO`. FPC 3.2.2 handle streams can return zero on a read error. Use a reliable synchronous stream or use the file factory for a path.
 
 Both factories return reusable `IConfigSource` instances. Every `AddSource` checks `MaxFileBytes` including any BOM, validates UTF-8, removes one leading UTF-8 BOM and parses a private copy. Empty input follows the file format's rules. Memory sources never skip. Syntax errors report `cfSyntax` and failed loads leave the previous configuration intact. Origins use `cskCustom` with labels such as `JSON text` and `JSON stream`.
+
+### Load dotenv settings from memory
+
+For a manual build of the development adapter, upgrade to dotenv-fp v1.4.0 and rebuild dependent units and Lazarus packages. The development Full ZIP bundles the parser. The published v1.1.0 ZIP keeps its original file-only adapter.
+
+```pascal
+program MemorySettings;
+{$mode objfpc}{$H+}
+uses Classes, Config, Config.DotEnv;
+var
+  Settings: TConfig;
+  Input: TStringStream;
+  Source: IConfigSource;
+begin
+  Settings := TConfig.Create;
+  try
+    Settings.AddSource(DotEnvText('APP_DB__PORT=5432', 'APP_'));
+    Input := TStringStream.Create('APP_DB__HOST=localhost');
+    try
+      Source := DotEnvStream(Input, 4096, 'APP_');
+    finally
+      Input.Free;
+    end;
+    Settings.AddSource(Source);
+    if (Settings.GetInteger('db.port') <> 5432) or
+       (Settings.GetString('db.host') <> 'localhost') then Halt(1);
+    WriteLn('Database settings loaded');
+  finally
+    Settings.Free;
+  end;
+end.
+```
+
+Both factories accept an optional final prefix. Omit it to load all keys. Filtering ignores ASCII case and runs after strict validation of the whole document. Even a malformed line outside `APP_` fails the load. Double underscores separate path segments. Values remain `cvText`, including empty strings. References such as `${HOME}` remain literal. No process values are imported. Exact repeats use the final value. Distinct names mapping to the same path fail.
+
+`DotEnvStream` requires a positive byte cap even if the target uses the default 8 MiB. The parser also limits memory input to `High(Integer) - 2` bytes. The stream can be freed immediately after acquisition. A second BOM, an embedded NUL or malformed UTF-8 produces a syntax error without an input preview. Origins use `DotEnv text` or `DotEnv stream` with the original key as the location. Keep key names and raw values out of logs.
+
+`DotEnvFile` retains its preflight and second open for compatibility. The file parser can accept embedded NULs that strict memory loaders reject. Use a trusted stable file or supply checked bytes to `DotEnvText` when the exact bytes matter.
 
 ### Try the Lazarus project
 
