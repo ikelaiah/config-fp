@@ -1,0 +1,14 @@
+{
+  "toml": {
+    "version": "1.2.0",
+    "commit": "895dede8f39a520cbbb342e40adf436459a79d63"
+  },
+  "yaml": {
+    "version": "1.1.5",
+    "commit": "3544fb46a68e7ee6afe27939eb001528e7bad161"
+  },
+  "dotenv": {
+    "version": "1.3.0",
+    "commit": "8a88f7d59acb45d48eee835c97a590f97c711fcd"
+  }
+}

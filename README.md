@@ -91,4 +91,12 @@ The [release checks](https://github.com/ikelaiah/config-fp/actions/workflows/ci.
 
 To reproduce the release from a checkout, run `python -B tests/ci/build_dist.py` and `python -B tests/ci/check_dist.py` with Git, FPC, FCL and lazbuild available. The builder fetches pinned sources into a temporary directory or accepts `--deps DIRECTORY` for existing clean checkouts. Outputs go to `build/dist`. A pushed stable version tag matching the first changelog entry publishes the tested ZIPs and `SHA256SUMS` after the full matrix passes.
 
+## Parser updates
+
+[Check parser releases](https://github.com/ikelaiah/config-fp/actions/workflows/update-parsers.yml) runs Mondays at 06:17 UTC and can also be started manually on `main`. It compares stable GitHub releases tagged `vMAJOR.MINOR.PATCH` against [the parser pins](https://github.com/ikelaiah/config-fp/blob/main/tests/ci/parsers.json). For each newer version it opens a separate PR updating the pin, the format table and the adapter guide. Closing a PR declines that version. A moved tag or an existing branch without a PR requires manual review.
+
+The workflow uses the built-in GitHub token and requires Actions PR creation to be enabled. It dispatches **Release checks** on the proposed branch so CI can run even when GitHub requests approval for the separate PR event. If dispatch fails, run **Release checks** manually on that branch. Review parser behavior and licensing before merging. Only a maintainer's release tag publishes new ZIPs.
+
+To check a parser locally without making changes, sign in to the GitHub CLI and run `python -B tests/ci/update_parsers.py toml` from a checkout. Substitute `yaml` or `dotenv` for the other parsers.
+
 [MIT license](https://github.com/ikelaiah/config-fp/blob/main/LICENSE) · Copyright 2027 ikelaiah

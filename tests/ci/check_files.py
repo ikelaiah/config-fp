@@ -1,6 +1,7 @@
 """Build isolated file readers and the offline integration consumers."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -10,11 +11,8 @@ import tempfile
 from check_core import CORE, ROOT, PROBE, compile_program, loaded_units, run, run_test
 
 NAMES = {"ini": "INI", "json": "JSON", "toml": "TOML", "yaml": "YAML", "dotenv": "DotEnv"}
-PINS = {
-    "toml": "895dede8f39a520cbbb342e40adf436459a79d63",
-    "yaml": "3544fb46a68e7ee6afe27939eb001528e7bad161",
-    "dotenv": "8a88f7d59acb45d48eee835c97a590f97c711fcd",
-}
+PARSERS = json.loads((ROOT / "tests/ci/parsers.json").read_text(encoding="utf-8"))
+PINS = {name: pin["commit"] for name, pin in PARSERS.items()}
 PACKAGES = {
     "ini": {"fcl-base"},
     "json": {"fcl-base", "fcl-json", "rtl-objpas"},
