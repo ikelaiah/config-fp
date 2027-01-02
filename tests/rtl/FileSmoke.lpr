@@ -64,6 +64,8 @@ end;
 procedure TestStream;
 var
   S: TFragmented;
+  Large: TStringStream;
+  Data: RawByteString;
   I: Integer;
 begin
   try
@@ -71,6 +73,15 @@ begin
     Check(False, 'nil stream');
   except
     on EConfigStateError do Check(True, 'nil stream');
+  end;
+  Data := StringOfChar('a', 16384) + StringOfChar('b', 16384) + 'end';
+  Large := TStringStream.Create(Data);
+  try
+    Check(SnapshotStream(Large, Length(Data)) = Data, 'multiple chunks at exact limit');
+    Large.Position := 0;
+    Check(SnapshotStream(Large, High(Int64)) = Data, 'multiple chunks with large cap');
+  finally
+    Large.Free;
   end;
   S := TFragmented.Create;
   try
@@ -141,5 +152,5 @@ begin
   Check(PreflightConfigFile(Path, cfOptional, 4) = clrLoaded, 'preflight');
   Check(DeleteFile(Path), 'removed after preflight');
   ExpectIO(Path, cfRequired);
-  Finish(25);
+  Finish(27);
 end.
